@@ -16,8 +16,6 @@ interface AuthContextType {
   logout: () => void;
 }
 
-import { createContext, useContext } from "react";
-
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export function useSimpleAuth(): AuthContextType {

@@ -11,7 +11,7 @@ import {
   Shield
 } from "lucide-react";
 import ServiceOrder from "@/components/ServiceOrder";
-import { useAuth } from "@/hooks/useAuth";
+import { useSimpleAuth } from "@/hooks/useSimpleAuth";
 import eurooptLogo from "@assets/e1a98cd39a7902b93fa69f5b63dc3a85_1750779255477.png";
 import pizzaTempoLogo from "@assets/xFdph2nevJZ0oOvhUwK2_1750779274410.png";
 import priorbankLogo from "@assets/prior_1750779295008.png";
@@ -19,7 +19,7 @@ import gippoLogo from "@assets/gippo-logo_1750779300155.png";
 
 export default function SolutionsPage() {
   const [showServiceOrder, setShowServiceOrder] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useSimpleAuth();
 
   const solutions = [
     {
@@ -116,7 +116,8 @@ export default function SolutionsPage() {
     if (isAuthenticated) {
       setShowServiceOrder(true);
     } else {
-      window.location.href = "/api/login";
+      // Handle login via simple auth system  
+      alert("Пожалуйста, войдите в систему для заказа услуг");
     }
   };
 
@@ -153,8 +154,12 @@ export default function SolutionsPage() {
                       {/* Left Side - Company Info */}
                       <div className="p-8 bg-white">
                         <div className="flex items-center mb-6">
-                          <div className={`w-16 h-16 ${solution.color} rounded-lg flex items-center justify-center mr-4`}>
-                            <Icon className="w-8 h-8 text-white" />
+                          <div className="w-16 h-16 bg-white shadow-lg rounded-lg flex items-center justify-center mr-4">
+                            <img 
+                              src={solution.logo} 
+                              alt={`${solution.client} logo`} 
+                              className="w-12 h-12 object-contain"
+                            />
                           </div>
                           <div>
                             <h3 className="text-2xl font-bold text-secondary">{solution.client}</h3>
