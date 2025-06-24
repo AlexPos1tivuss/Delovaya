@@ -449,6 +449,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Balance update endpoint
+  app.post('/api/update-balance', requireAuth, async (req: any, res) => {
+    try {
+      const { amount } = req.body;
+      const userId = req.session.user.id;
+      
+      console.log('Updating balance for user:', userId, 'amount:', amount);
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const currentBalance = parseFloat(user.balance || '0');
+      const newBalance = (currentBalance + amount).toString();
+      
+      await storage.updateUserBalance(userId, newBalance);
+      
+      res.json({ success: true, newBalance });
+    } catch (error) {
+      console.error("Error updating balance:", error);
+      res.status(500).json({ message: "Failed to update balance" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

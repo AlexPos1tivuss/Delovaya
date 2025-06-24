@@ -203,13 +203,27 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     const handlePaymentEvent = (event: CustomEvent) => {
       if (event.detail.paymentId === paymentId) {
         setQrScanned(true);
-        setTimeout(() => {
-          onBalanceUpdate?.(parseFloat(amount));
-          toast({
-            title: "Платеж завершен",
-            description: `Баланс пополнен на ${amount} BYN`,
-          });
-          onClose();
+        setTimeout(async () => {
+          // Update user balance in database
+          try {
+            await apiRequest("POST", "/api/update-balance", {
+              amount: parseFloat(amount)
+            });
+            
+            onBalanceUpdate?.(parseFloat(amount));
+            toast({
+              title: "Платеж завершен",
+              description: `Баланс пополнен на ${amount} BYN`,
+            });
+            onClose();
+          } catch (error) {
+            console.error('Failed to update balance:', error);
+            toast({
+              title: "Ошибка",
+              description: "Платеж прошел, но не удалось обновить баланс",
+              variant: "destructive",
+            });
+          }
         }, 2000);
       }
     };

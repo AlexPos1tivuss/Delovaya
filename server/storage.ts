@@ -102,6 +102,21 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async updateUserBalance(userId: string, newBalance: string): Promise<void> {
+    console.log('Updating user balance:', { userId, newBalance });
+    const [user] = await db
+      .update(users)
+      .set({ balance: newBalance, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    
+    console.log('Updated user:', user);
+    
+    if (!user) {
+      throw new Error("User not found");
+    }
+  }
+
   async createUser(userData: any): Promise<User> {
     // Check if user already exists
     const existingUser = await db.select().from(users).where(eq(users.email, userData.email));
