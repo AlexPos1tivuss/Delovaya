@@ -137,7 +137,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                       variant="outline" 
                       size="sm" 
                       className="w-full"
-                      onClick={() => window.location.href = "/"}
+                      onClick={onPersonalCabinet}
                     >
                       Личный кабинет
                     </Button>
@@ -146,7 +146,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                     variant="outline" 
                     size="sm" 
                     className="w-full"
-                    onClick={() => window.location.href = "/api/logout"}
+                    onClick={logout}
                   >
                     Выйти
                   </Button>
