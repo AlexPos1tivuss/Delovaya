@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Network, Menu, X } from "lucide-react";
+import { Link, useLocation } from "wouter";
 
 interface NavigationProps {
   user?: any;
@@ -11,9 +12,16 @@ interface NavigationProps {
 
 export default function Navigation({ user, onLogin, onLogout, onPersonalCabinet }: NavigationProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [location] = useLocation();
 
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
+  };
+
+  const isActive = (path: string) => {
+    if (path === "/" && location === "/") return true;
+    if (path !== "/" && location.startsWith(path)) return true;
+    return false;
   };
 
   return (
@@ -21,28 +29,41 @@ export default function Navigation({ user, onLogin, onLogout, onPersonalCabinet 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           <div className="flex items-center">
-            <div className="flex-shrink-0 flex items-center">
+            <Link href="/" className="flex-shrink-0 flex items-center cursor-pointer">
               <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
                 <Network className="w-5 h-5 text-white" />
               </div>
               <span className="ml-3 text-xl font-bold text-secondary">Деловая сеть</span>
-            </div>
+            </Link>
             <div className="hidden md:ml-8 md:flex md:space-x-8">
-              <a href="#home" className="text-gray-900 hover:text-primary px-3 py-2 text-sm font-medium transition-colors">
-                Главная
-              </a>
-              <a href="#services" className="text-gray-600 hover:text-primary px-3 py-2 text-sm font-medium transition-colors">
-                Услуги
-              </a>
-              <a href="#solutions" className="text-gray-600 hover:text-primary px-3 py-2 text-sm font-medium transition-colors">
-                Решения
-              </a>
-              <a href="#support" className="text-gray-600 hover:text-primary px-3 py-2 text-sm font-medium transition-colors">
-                Поддержка
-              </a>
-              <a href="#about" className="text-gray-600 hover:text-primary px-3 py-2 text-sm font-medium transition-colors">
-                О компании
-              </a>
+              <Link href="/services">
+                <a className={`px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive("/services") ? "text-primary" : "text-gray-600 hover:text-primary"
+                }`}>
+                  Услуги
+                </a>
+              </Link>
+              <Link href="/solutions">
+                <a className={`px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive("/solutions") ? "text-primary" : "text-gray-600 hover:text-primary"
+                }`}>
+                  Решения
+                </a>
+              </Link>
+              <Link href="/support">
+                <a className={`px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive("/support") ? "text-primary" : "text-gray-600 hover:text-primary"
+                }`}>
+                  Поддержка
+                </a>
+              </Link>
+              <Link href="/about">
+                <a className={`px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive("/about") ? "text-primary" : "text-gray-600 hover:text-primary"
+                }`}>
+                  О компании
+                </a>
+              </Link>
             </div>
           </div>
           

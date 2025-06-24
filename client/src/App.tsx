@@ -6,6 +6,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
+import ServicesPage from "@/pages/services";
+import SolutionsPage from "@/pages/solutions";
+import SupportPage from "@/pages/support";
+import AboutPage from "@/pages/about";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -13,6 +17,10 @@ function Router() {
 
   return (
     <Switch>
+      <Route path="/services" component={ServicesPage} />
+      <Route path="/solutions" component={SolutionsPage} />
+      <Route path="/support" component={SupportPage} />
+      <Route path="/about" component={AboutPage} />
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
       ) : (

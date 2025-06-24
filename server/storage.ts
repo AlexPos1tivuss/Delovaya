@@ -227,21 +227,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTrafficStats(userId: string, startDate?: Date, endDate?: Date): Promise<TrafficStats[]> {
-    let query = db
-      .select()
-      .from(trafficStats)
-      .where(eq(trafficStats.userId, userId));
-
     if (startDate && endDate) {
-      query = query.where(
-        and(
-          gte(trafficStats.date, startDate),
-          lte(trafficStats.date, endDate)
+      return await db
+        .select()
+        .from(trafficStats)
+        .where(
+          and(
+            eq(trafficStats.userId, userId),
+            gte(trafficStats.date, startDate),
+            lte(trafficStats.date, endDate)
+          )
         )
-      );
+        .orderBy(desc(trafficStats.date));
     }
 
-    return await query.orderBy(desc(trafficStats.date));
+    return await db
+      .select()
+      .from(trafficStats)
+      .where(eq(trafficStats.userId, userId))
+      .orderBy(desc(trafficStats.date));
   }
 
   // Certificate operations
