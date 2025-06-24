@@ -143,3 +143,10 @@ Changelog:
   - Enhanced billing system with full card data validation (Luhn algorithm, expiry, CVV)
   - Added QR code generation and scanning simulation for ERIP payments
   - QR codes automatically trigger balance replenishment when "scanned" (8-second simulation)
+- June 24, 2025. Custom authentication system implementation:
+  - Completely replaced Replit Auth with custom session-based authentication
+  - Added modal login/registration system with comprehensive user fields
+  - Database schema updated with password field and business information fields
+  - Admin user auto-created: admin@admin.by / admin
+  - Session management with express-session and PostgreSQL storage
+  - Full integration with existing API endpoints and user data flow

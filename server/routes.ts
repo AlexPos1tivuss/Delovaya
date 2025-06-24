@@ -87,7 +87,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User services routes
   app.get('/api/user-services', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const userServices = await storage.getUserServices(userId);
       res.json(userServices);
     } catch (error) {
@@ -120,7 +120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/orders', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const orders = await storage.getOrdersByUser(userId);
       res.json(orders);
     } catch (error) {
@@ -166,7 +166,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/support-tickets', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const tickets = await storage.getSupportTickets(userId);
       res.json(tickets);
     } catch (error) {
@@ -189,7 +189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Traffic statistics routes
   app.get('/api/traffic-stats', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const startDate = req.query.startDate ? new Date(req.query.startDate as string) : undefined;
       const endDate = req.query.endDate ? new Date(req.query.endDate as string) : undefined;
       
@@ -224,7 +224,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/certificates', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const certificates = await storage.getCertificates(userId);
       res.json(certificates);
     } catch (error) {
@@ -235,8 +235,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Document routes
   app.get('/api/documents', requireAuth, async (req: any, res) => {
-    try {
-      const userId = req.user.claims.sub;
+    try:
+      const userId = req.user.id;
       const documents = await storage.getDocuments(userId);
       res.json(documents);
     } catch (error) {
