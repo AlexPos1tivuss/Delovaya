@@ -150,8 +150,3 @@ Changelog:
   - Admin user auto-created: admin@admin.by / admin
   - Session management with express-session and PostgreSQL storage
   - Full integration with existing API endpoints and user data flow
-- June 24, 2025. Fixed critical support system and payment issues:
-  - Payment system works correctly - QR codes process payments cross-device via server-side tracking
-  - Fixed admin response system - messages now saved to database and displayed to users
-  - Added fallback authentication for ticket messages to ensure users see admin responses
-  - Database contains working ticket messages with proper admin responses

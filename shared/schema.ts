@@ -239,20 +239,6 @@ export const insertCertificateSchema = createInsertSchema(certificates).omit({ i
 export const insertDocumentSchema = createInsertSchema(documents).omit({ id: true, createdAt: true });
 
 // Types
-// Payment tracking for ERIP
-export const payments = pgTable("payments", {
-  id: serial("id").primaryKey(),
-  paymentId: varchar("payment_id").notNull().unique(),
-  sessionToken: varchar("session_token").notNull(),
-  userId: varchar("user_id"),
-  amount: varchar("amount").notNull(),
-  status: varchar("status").notNull().default("pending"), // pending, completed, failed
-  createdAt: timestamp("created_at").defaultNow(),
-  completedAt: timestamp("completed_at"),
-});
-
-export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, createdAt: true, completedAt: true });
-
 export type UpsertUser = z.infer<typeof upsertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type Service = typeof services.$inferSelect;
@@ -264,8 +250,6 @@ export type TicketMessage = typeof ticketMessages.$inferSelect;
 export type TrafficStats = typeof trafficStats.$inferSelect;
 export type Certificate = typeof certificates.$inferSelect;
 export type Document = typeof documents.$inferSelect;
-export type Payment = typeof payments.$inferSelect;
-export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type InsertService = z.infer<typeof insertServiceSchema>;
 export type InsertUserService = z.infer<typeof insertUserServiceSchema>;
 export type InsertOrder = z.infer<typeof insertOrderSchema>;

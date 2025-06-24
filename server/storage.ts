@@ -9,7 +9,6 @@ import {
   trafficStats,
   certificates,
   documents,
-  payments,
   type User,
   type UpsertUser,
   type Service,
@@ -21,8 +20,6 @@ import {
   type TrafficStats,
   type Certificate,
   type Document,
-  type Payment,
-  type InsertPayment,
   type InsertService,
   type InsertUserService,
   type InsertOrder,
@@ -40,7 +37,6 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   createUser(user: any): Promise<User>;
   authenticateUser(email: string, password: string): Promise<User | null>;
-  updateUserBalance(userId: string, newBalance: string): Promise<void>;
   initializeAdmin(): Promise<void>;
   
   // Service operations
@@ -64,7 +60,6 @@ export interface IStorage {
   getSupportTicket(ticketId: number): Promise<SupportTicket | undefined>;
   addTicketMessage(message: InsertTicketMessage): Promise<TicketMessage>;
   getTicketMessages(ticketId: number): Promise<TicketMessage[]>;
-  updateTicketStatus(ticketId: number, status: string): Promise<void>;
   
   // Traffic statistics operations
   addTrafficStats(stats: InsertTrafficStats): Promise<TrafficStats>;
@@ -89,11 +84,6 @@ export interface IStorage {
   // Admin operations
   getAllOrders(): Promise<Order[]>;
   getAllUsers(): Promise<User[]>;
-  
-  // Payment operations
-  createPayment(payment: InsertPayment): Promise<Payment>;
-  getPayment(paymentId: string): Promise<Payment | undefined>;
-  updatePaymentStatus(paymentId: string, status: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -101,21 +91,6 @@ export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
     return user;
-  }
-
-  async updateUserBalance(userId: string, newBalance: string): Promise<void> {
-    console.log('Updating user balance:', { userId, newBalance });
-    const [user] = await db
-      .update(users)
-      .set({ balance: newBalance, updatedAt: new Date() })
-      .where(eq(users.id, userId))
-      .returning();
-    
-    console.log('Updated user:', user);
-    
-    if (!user) {
-      throw new Error("User not found");
-    }
   }
 
   async createUser(userData: any): Promise<User> {
@@ -317,21 +292,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async addTicketMessage(message: InsertTicketMessage): Promise<TicketMessage> {
-    console.log('Attempting to save ticket message:', message);
-    try {
-      const [newMessage] = await db.insert(ticketMessages).values(message).returning();
-      console.log('Ticket message saved successfully:', newMessage);
-      return newMessage;
-    } catch (error) {
-      console.error('Error saving ticket message:', error);
-      throw error;
-    }
-  }
-
-  async updateTicketStatus(ticketId: number, status: string): Promise<void> {
-    await db.update(supportTickets)
-      .set({ status, updatedAt: new Date() })
-      .where(eq(supportTickets.id, ticketId));
+    const [newMessage] = await db.insert(ticketMessages).values(message).returning();
+    return newMessage;
   }
 
   async getTicketMessages(ticketId: number): Promise<TicketMessage[]> {
@@ -455,47 +417,24 @@ export class DatabaseStorage implements IStorage {
     ];
   }
 
-  // Payment operations
-  async createPayment(payment: InsertPayment): Promise<Payment> {
-    const [newPayment] = await db.insert(payments).values(payment).returning();
-    return newPayment;
-  }
-
-  async getPayment(paymentId: string): Promise<Payment | undefined> {
-    const [payment] = await db.select().from(payments).where(eq(payments.paymentId, paymentId));
-    return payment;
-  }
-
-  async updatePaymentStatus(paymentId: string, status: string): Promise<void> {
-    await db.update(payments)
-      .set({ 
-        status, 
-        completedAt: status === 'completed' ? new Date() : null 
-      })
-      .where(eq(payments.paymentId, paymentId));
-  }
-
   async getUserTicketMessages(userId: string): Promise<any[]> {
     const userTickets = await db.select().from(supportTickets).where(eq(supportTickets.userId, userId));
     const ticketIds = userTickets.map(t => t.id);
     
     if (ticketIds.length === 0) return [];
     
-    // Get support messages for user's tickets
     const messages = await db.select({
       id: ticketMessages.id,
       message: ticketMessages.message,
       createdAt: ticketMessages.createdAt,
       ticketNumber: supportTickets.ticketNumber,
-      senderType: ticketMessages.senderType,
-      ticketId: ticketMessages.ticketId
+      isFromSupport: ticketMessages.isFromSupport
     })
     .from(ticketMessages)
     .innerJoin(supportTickets, eq(ticketMessages.ticketId, supportTickets.id))
-    .where(eq(ticketMessages.senderType, 'support'));
+    .where(sql`${ticketMessages.ticketId} IN (${ticketIds.join(',')}) AND ${ticketMessages.isFromSupport} = true`);
     
-    // Filter for user's tickets
-    return messages.filter(msg => ticketIds.includes(msg.ticketId));
+    return messages;
   }
 }
 

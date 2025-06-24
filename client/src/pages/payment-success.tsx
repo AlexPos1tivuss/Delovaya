@@ -7,58 +7,37 @@ export default function PaymentSuccess() {
   const [isProcessed, setIsProcessed] = useState(false);
   
   useEffect(() => {
-    const processPayment = async () => {
-      // Get payment ID from URL
-      const urlParams = new URLSearchParams(window.location.search);
-      const paymentId = urlParams.get('id');
-      const amount = urlParams.get('amount');
-      
-      if (paymentId && !isProcessed) {
-        const sessionToken = urlParams.get('session');
-        
-        // Mark payment as completed in database
+    // Get payment ID from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentId = urlParams.get('id');
+    const amount = urlParams.get('amount');
+    
+    if (paymentId && !isProcessed) {
+      // Mark payment as completed
+      const completedPayments = JSON.parse(localStorage.getItem('completedPayments') || '[]');
+      if (!completedPayments.includes(paymentId)) {
+        completedPayments.push(paymentId);
+        localStorage.setItem('completedPayments', JSON.stringify(completedPayments));
         setIsProcessed(true);
         
-        try {
-          // Update payment status in database
-          await fetch(`/api/payments/${paymentId}`, {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ status: 'completed' })
-          });
-          
-          // Trigger custom event for any listening components
-          window.dispatchEvent(new CustomEvent('paymentCompleted', { 
-            detail: { paymentId, amount, sessionToken } 
-          }));
-          
-          // Send to parent window if opened as popup
-          if (window.opener) {
-            window.opener.postMessage({
-              type: 'PAYMENT_COMPLETED',
-              data: { paymentId, amount, sessionToken, completed: true }
-            }, '*');
-          }
-          
-          // For mobile devices, try to close the window/tab after delay
-          if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-            setTimeout(() => {
-              try {
-                window.close();
-              } catch (e) {
-                console.log('Payment completed successfully');
-              }
-            }, 3000);
-          }
-        } catch (error) {
-          console.error('Error updating payment status:', error);
+        // Also trigger a custom event for better mobile detection
+        window.dispatchEvent(new CustomEvent('paymentCompleted', { 
+          detail: { paymentId, amount } 
+        }));
+        
+        // For mobile devices, try to close the window/tab
+        if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+          setTimeout(() => {
+            try {
+              window.close();
+            } catch (e) {
+              // If can't close, show success message
+              console.log('Payment completed successfully');
+            }
+          }, 3000);
         }
       }
-    };
-    
-    processPayment();
+    }
   }, [isProcessed]);
 
   const urlParams = new URLSearchParams(window.location.search);
