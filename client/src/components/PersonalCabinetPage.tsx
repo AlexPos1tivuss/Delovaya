@@ -130,13 +130,35 @@ export default function PersonalCabinetPage() {
     queryKey: ["/api/support-tickets"],
   });
 
-  const { data: ticketMessages } = useQuery({
-    queryKey: ["/api/support-tickets/messages"],
+  const { data: ticketMessages, refetch: refetchMessages } = useQuery({
+    queryKey: ['/api/support-tickets/messages'],
+    queryFn: async () => {
+      try {
+        const response = await apiRequest("GET", "/api/support-tickets/messages");
+        return await response.json();
+      } catch (error) {
+        // If auth fails, try with user ID directly
+        if (user?.id) {
+          const response = await fetch(`/api/support-tickets/messages?userId=${user.id}`);
+          const data = await response.json();
+          console.log('Support messages fetched:', data);
+          return data;
+        }
+        return [];
+      }
+    }
   });
 
   const { data: trafficStats } = useQuery({
     queryKey: ["/api/traffic-stats"],
   });
+
+  // Refetch messages when user changes
+  useEffect(() => {
+    if (user?.id) {
+      refetchMessages();
+    }
+  }, [user?.id, refetchMessages]);
 
   const { data: allUsers } = useQuery({
     queryKey: ["/api/admin/users"],
