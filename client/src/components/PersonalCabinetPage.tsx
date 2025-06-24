@@ -73,6 +73,7 @@ export default function PersonalCabinetPage() {
     { id: "certificates", label: "Сертификаты", icon: ShieldCheck },
     { id: "documents", label: "Документы", icon: FileText },
     { id: "support", label: "Поддержка", icon: Headphones },
+    { id: "messages", label: "Сообщения", icon: MessageSquare },
     { id: "billing", label: "Биллинг", icon: CreditCard },
   ];
 
@@ -633,6 +634,56 @@ export default function PersonalCabinetPage() {
             onClose={() => setBilling(false)} 
             onBalanceUpdate={(amount) => setCurrentBalance(prev => prev + amount)}
           />
+        )}
+
+        {/* Support Form Modal */}
+        {showSupportForm && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+              <h3 className="font-bold text-lg mb-4">Новое обращение в поддержку</h3>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="subject">Тема</Label>
+                  <Input
+                    id="subject"
+                    value={supportSubject}
+                    onChange={(e) => setSupportSubject(e.target.value)}
+                    placeholder="Опишите проблему кратко"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="message">Сообщение</Label>
+                  <textarea
+                    id="message"
+                    value={supportMessage}
+                    onChange={(e) => setSupportMessage(e.target.value)}
+                    placeholder="Подробно опишите вашу проблему или вопрос"
+                    className="w-full h-32 p-3 border rounded-lg"
+                  />
+                </div>
+              </div>
+              <div className="flex space-x-2 mt-6">
+                <Button
+                  onClick={() => {
+                    if (supportSubject.trim() && supportMessage.trim()) {
+                      createTicketMutation.mutate({
+                        subject: supportSubject,
+                        description: supportMessage,
+                        priority: "medium"
+                      });
+                    }
+                  }}
+                  disabled={!supportSubject.trim() || !supportMessage.trim() || createTicketMutation.isPending}
+                >
+                  <Send className="w-4 h-4 mr-2" />
+                  {createTicketMutation.isPending ? "Отправка..." : "Отправить"}
+                </Button>
+                <Button variant="outline" onClick={() => setShowSupportForm(false)}>
+                  Отмена
+                </Button>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>
