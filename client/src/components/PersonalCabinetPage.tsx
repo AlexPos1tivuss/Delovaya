@@ -17,21 +17,18 @@ import {
   Activity,
   Ticket,
   Check,
-  Plus,
-  MessageSquare
+  Plus
 } from "lucide-react";
 import TrafficChart from "./TrafficChart";
 import CertificatePurchase from "./CertificatePurchase";
 import DocumentsModal from "./DocumentsModal";
 import BillingModal from "./BillingModal";
-import SupportTicketView from "./SupportTicketView";
 
 export default function PersonalCabinetPage() {
   const [activeSection, setActiveSection] = useState("dashboard");
   const [showCertificatePurchase, setShowCertificatePurchase] = useState(false);
   const [showDocuments, setShowDocuments] = useState(false);
   const [showBilling, setBilling] = useState(false);
-  const [showSupportTickets, setShowSupportTickets] = useState(false);
   const [currentBalance, setCurrentBalance] = useState(1250.00);
   
   const { toast } = useToast();
@@ -62,13 +59,7 @@ export default function PersonalCabinetPage() {
     queryKey: ["/api/traffic-stats"],
   });
 
-  const menuItems = isAdmin ? [
-    { id: "admin-dashboard", label: "Админ панель", icon: LayoutDashboard },
-    { id: "admin-orders", label: "Все заказы", icon: ShoppingCart },
-    { id: "admin-users", label: "Пользователи", icon: MessageSquare },
-    { id: "admin-tickets", label: "Обращения", icon: Headphones },
-    { id: "admin-analytics", label: "Аналитика", icon: BarChart3 },
-  ] : [
+  const menuItems = [
     { id: "dashboard", label: "Панель управления", icon: LayoutDashboard },
     { id: "services", label: "Мои услуги", icon: Activity },
     { id: "orders", label: "Заказы", icon: ShoppingCart },
@@ -77,7 +68,6 @@ export default function PersonalCabinetPage() {
     { id: "documents", label: "Документы", icon: FileText },
     { id: "support", label: "Поддержка", icon: Headphones },
     { id: "billing", label: "Биллинг", icon: CreditCard },
-    { id: "support-tickets", label: "Мои обращения", icon: MessageSquare },
   ];
 
   const renderDashboard = () => (
@@ -604,12 +594,7 @@ export default function PersonalCabinetPage() {
                     return (
                       <button
                         key={item.id}
-                        onClick={() => {
-                          if (item.id === "documents") setShowDocuments(true);
-                          else if (item.id === "billing") setBilling(true);
-                          else if (item.id === "support-tickets") setShowSupportTickets(true);
-                          else setActiveSection(item.id);
-                        }}
+                        onClick={() => setActiveSection(item.id)}
                         className={`w-full flex items-center px-4 py-3 text-sm font-medium rounded-none transition-colors ${
                           activeSection === item.id
                             ? "bg-primary text-white"
@@ -646,10 +631,6 @@ export default function PersonalCabinetPage() {
             onClose={() => setBilling(false)} 
             onBalanceUpdate={(amount) => setCurrentBalance(prev => prev + amount)}
           />
-        )}
-
-        {showSupportTickets && (
-          <SupportTicketView onClose={() => setShowSupportTickets(false)} />
         )}
       </div>
     </div>

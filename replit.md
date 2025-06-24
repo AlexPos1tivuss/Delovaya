@@ -110,6 +110,7 @@ Preferred communication style: Simple, everyday language.
 
 ## Changelog
 
+Changelog:
 - June 24, 2025. Initial setup
 - June 24, 2025. Added full navigation system with dedicated pages:
   - Services page with all company services (network security, home internet, business internet, student internet, guest WiFi)
@@ -128,12 +129,3 @@ Preferred communication style: Simple, everyday language.
   - Built full admin panel with login system (admin/123) accessible via Ctrl+Shift+A
   - Enhanced support system with FAQ and contact form functionality
   - Removed all electronic signature references per requirements
-- June 24, 2025. Final implementation with all requested features:
-  - Admin authentication: When email field contains "admin" (without @), grants admin access
-  - Complete billing system with card validation and ERIP QR code generation
-  - Removed all secondary close buttons (black X) from modal windows
-  - Documents section displays all content directly without extra buttons
-  - Removed Services and Support sections from footer
-  - Added "Мои обращения" section to personal cabinet for support ticket tracking
-  - All currency displays use BYN (Belarusian rubles)
-  - Complete admin panel with order management and support ticket responses

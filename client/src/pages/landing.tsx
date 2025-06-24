@@ -220,7 +220,7 @@ export default function Landing() {
       {/* Footer */}
       <footer className="bg-secondary text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid md:grid-cols-2 gap-8 mb-8">
+          <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div>
               <div className="flex items-center mb-4">
                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center mr-3">
@@ -233,7 +233,26 @@ export default function Landing() {
               </p>
             </div>
             
-
+            <div>
+              <h4 className="text-lg font-semibold mb-4">Услуги</h4>
+              <ul className="space-y-2 text-gray-300">
+                <li><button onClick={() => setShowServiceOrder(true)} className="hover:text-white">Интернет для бизнеса</button></li>
+                <li><button onClick={() => setShowServiceOrder(true)} className="hover:text-white">Корпоративные сети</button></li>
+                <li><button onClick={() => setShowServiceOrder(true)} className="hover:text-white">IP-телефония</button></li>
+                <li><button onClick={() => setShowServiceOrder(true)} className="hover:text-white">Электронная подпись</button></li>
+                <li><span className="hover:text-white cursor-pointer">Free Wi-Fi Minsk</span></li>
+              </ul>
+            </div>
+            
+            <div>
+              <h4 className="text-lg font-semibold mb-4">Поддержка</h4>
+              <ul className="space-y-2 text-gray-300">
+                <li><button onClick={() => setShowKnowledgeBase(true)} className="hover:text-white">База знаний</button></li>
+                <li><button onClick={() => setShowOrderTracking(true)} className="hover:text-white">Статус заявки</button></li>
+                <li><span className="hover:text-white cursor-pointer">Техподдержка</span></li>
+                <li><span className="hover:text-white cursor-pointer">Контакты</span></li>
+              </ul>
+            </div>
             
             <div>
               <h4 className="text-lg font-semibold mb-4">Контакты</h4>
