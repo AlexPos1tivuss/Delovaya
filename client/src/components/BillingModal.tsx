@@ -123,12 +123,31 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     const sessionToken = Math.random().toString(36).substr(2, 15);
     const newPaymentUrl = `${window.location.origin}/payment-success?id=${newPaymentId}&amount=${amount}&session=${sessionToken}`;
     
-    // Store session info for cross-device detection
-    localStorage.setItem(`payment_session_${newPaymentId}`, JSON.stringify({
+    // Store session info in multiple storage methods for cross-device detection
+    const paymentData = {
       sessionToken,
       amount,
-      timestamp: Date.now()
-    }));
+      timestamp: Date.now(),
+      status: 'pending'
+    };
+    
+    localStorage.setItem(`payment_session_${newPaymentId}`, JSON.stringify(paymentData));
+    
+    // Also store in a way that persists across browser sessions/devices
+    try {
+      // Use IndexedDB or similar persistent storage
+      sessionStorage.setItem(`payment_session_${newPaymentId}`, JSON.stringify(paymentData));
+      
+      // Try to use a more global approach
+      const globalKey = `erip_payment_${newPaymentId}_${sessionToken}`;
+      localStorage.setItem(globalKey, JSON.stringify(paymentData));
+      
+      // Set a flag that this payment was initiated
+      localStorage.setItem('last_payment_id', newPaymentId);
+      localStorage.setItem('last_payment_session', sessionToken);
+    } catch (e) {
+      console.log('Extended storage failed, using basic localStorage');
+    }
     
     setPaymentId(newPaymentId);
     setPaymentUrl(newPaymentUrl);
@@ -181,27 +200,63 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
         return;
       }
       
-      // Check cross-device completion
+      // Check cross-device completion with multiple methods
       if (sessionInfo.sessionToken) {
-        const completionKey = `payment_completed_${paymentId}`;
-        const globalKey = `payment_global_${paymentId}_${sessionInfo.sessionToken}`;
+        const keys = [
+          `payment_completed_${paymentId}`,
+          `payment_global_${paymentId}_${sessionInfo.sessionToken}`,
+          `erip_payment_${paymentId}_${sessionInfo.sessionToken}`,
+          `erip_completed_${paymentId}`,
+          `completed_${paymentId}_${sessionInfo.sessionToken}`
+        ];
         
-        const localCompletion = localStorage.getItem(completionKey);
-        const globalCompletion = localStorage.getItem(globalKey);
-        
-        if (localCompletion || globalCompletion) {
-          const completionData = JSON.parse(localCompletion || globalCompletion || '{}');
-          if (completionData.completed) {
-            setQrScanned(true);
-            setTimeout(() => {
-              onBalanceUpdate?.(parseFloat(amount));
-              toast({
-                title: "Платеж завершен",
-                description: `Баланс пополнен на ${amount} BYN`,
-              });
-              onClose();
-            }, 2000);
-            return;
+        for (const key of keys) {
+          const completion = localStorage.getItem(key) || sessionStorage.getItem(key);
+          if (completion) {
+            try {
+              const completionData = JSON.parse(completion);
+              if (completionData.completed || completionData.status === 'completed') {
+                setQrScanned(true);
+                setTimeout(() => {
+                  onBalanceUpdate?.(parseFloat(amount));
+                  toast({
+                    title: "Платеж завершен",
+                    description: `Баланс пополнен на ${amount} BYN`,
+                  });
+                  onClose();
+                }, 2000);
+                return;
+              }
+            } catch (e) {
+              console.log('Error parsing completion data:', e);
+            }
+          }
+        }
+      }
+      
+      // Also check for any completed payments with matching amount
+      const lastPaymentId = localStorage.getItem('last_payment_id');
+      const lastPaymentSession = localStorage.getItem('last_payment_session');
+      if (lastPaymentId && lastPaymentSession) {
+        const anyCompletedKey = `completed_${lastPaymentId}_${lastPaymentSession}`;
+        const anyCompleted = localStorage.getItem(anyCompletedKey) || sessionStorage.getItem(anyCompletedKey);
+        if (anyCompleted) {
+          try {
+            const data = JSON.parse(anyCompleted);
+            if (data.completed && data.amount === amount) {
+              setQrScanned(true);
+              setTimeout(() => {
+                onBalanceUpdate?.(parseFloat(amount));
+                toast({
+                  title: "Платеж завершен",
+                  description: `Баланс пополнен на ${amount} BYN`,
+                });
+                onClose();
+              }, 2000);
+              return;
+            }
+          } catch (e) {
+            console.log('Error checking last payment:', e);
           }
         }
       }

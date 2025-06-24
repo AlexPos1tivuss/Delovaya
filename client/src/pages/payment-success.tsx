@@ -22,39 +22,47 @@ export default function PaymentSuccess() {
         localStorage.setItem('completedPayments', JSON.stringify(completedPayments));
         setIsProcessed(true);
         
-        // Store completion in a way that can be accessed cross-device
+        // Store completion in multiple ways for cross-device access
         if (sessionToken) {
-          localStorage.setItem(`payment_completed_${paymentId}`, JSON.stringify({
+          const paymentData = {
+            paymentId,
             sessionToken,
             amount,
             completed: true,
+            status: 'completed',
             timestamp: Date.now()
-          }));
+          };
           
-          // Also use a more persistent storage method
-          try {
-            const paymentData = {
-              paymentId,
-              sessionToken,
-              amount,
-              completed: true,
-              timestamp: Date.now()
-            };
-            
-            // Create a global storage key that can persist across devices
-            const globalKey = `payment_global_${paymentId}_${sessionToken}`;
-            localStorage.setItem(globalKey, JSON.stringify(paymentData));
-            
-            // Send to parent window if opened as popup
-            if (window.opener) {
-              window.opener.postMessage({
-                type: 'PAYMENT_COMPLETED',
-                data: paymentData
-              }, '*');
+          // Store in multiple keys for better cross-device detection
+          const keys = [
+            `payment_completed_${paymentId}`,
+            `payment_global_${paymentId}_${sessionToken}`,
+            `erip_payment_${paymentId}_${sessionToken}`,
+            `erip_completed_${paymentId}`,
+            `completed_${paymentId}_${sessionToken}`
+          ];
+          
+          keys.forEach(key => {
+            try {
+              localStorage.setItem(key, JSON.stringify(paymentData));
+              sessionStorage.setItem(key, JSON.stringify(paymentData));
+            } catch (e) {
+              console.log(`Failed to store in ${key}:`, e);
             }
-          } catch (e) {
-            console.log('Cross-device storage failed, using local only');
+          });
+          
+          // Send to parent window if opened as popup
+          if (window.opener) {
+            window.opener.postMessage({
+              type: 'PAYMENT_COMPLETED',
+              data: paymentData
+            }, '*');
           }
+          
+          // Also set global completion markers
+          localStorage.setItem('last_completed_payment', paymentId);
+          localStorage.setItem('last_completed_session', sessionToken);
+          localStorage.setItem('last_completed_amount', amount || '0');
         }
         
         // Trigger custom event

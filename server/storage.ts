@@ -297,6 +297,12 @@ export class DatabaseStorage implements IStorage {
     return newMessage;
   }
 
+  async updateTicketStatus(ticketId: number, status: string): Promise<void> {
+    await db.update(supportTickets)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(supportTickets.id, ticketId));
+  }
+
   async getTicketMessages(ticketId: number): Promise<TicketMessage[]> {
     return await db
       .select()
