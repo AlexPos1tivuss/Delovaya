@@ -12,9 +12,10 @@ import { CreditCard, X, Smartphone } from "lucide-react";
 
 interface BillingModalProps {
   onClose: () => void;
+  onBalanceUpdate?: (newBalance: number) => void;
 }
 
-export default function BillingModal({ onClose }: BillingModalProps) {
+export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalProps) {
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [amount, setAmount] = useState<string>("");
   const [cardData, setCardData] = useState({
@@ -30,13 +31,23 @@ export default function BillingModal({ onClose }: BillingModalProps) {
     mutationFn: async (paymentData: any) => {
       // Simulate payment processing
       await new Promise(resolve => setTimeout(resolve, 2000));
-      return { success: true, transactionId: Math.random().toString(36).substr(2, 9) };
+      return { 
+        success: true, 
+        transactionId: Math.random().toString(36).substr(2, 9),
+        amount: paymentData.amount
+      };
     },
     onSuccess: (data) => {
       toast({
         title: "Платеж успешно проведен",
         description: `Средства зачислены на счет. ID транзакции: ${data.transactionId}`,
       });
+      
+      // Update balance if callback provided
+      if (onBalanceUpdate) {
+        onBalanceUpdate(data.amount);
+      }
+      
       onClose();
     },
     onError: (error) => {

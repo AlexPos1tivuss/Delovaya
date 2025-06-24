@@ -16,6 +16,7 @@ import { useAuth } from "@/hooks/useAuth";
 
 export default function ServicesPage() {
   const [showServiceOrder, setShowServiceOrder] = useState(false);
+  const [selectedServiceForOrder, setSelectedServiceForOrder] = useState<string>("");
   const { isAuthenticated } = useAuth();
 
   const services = [
@@ -200,7 +201,13 @@ export default function ServicesPage() {
 
       {/* Service Order Modal */}
       {showServiceOrder && (
-        <ServiceOrder onClose={() => setShowServiceOrder(false)} />
+        <ServiceOrder 
+          onClose={() => {
+            setShowServiceOrder(false);
+            setSelectedServiceForOrder("");
+          }} 
+          selectedService={selectedServiceForOrder}
+        />
       )}
     </div>
   );

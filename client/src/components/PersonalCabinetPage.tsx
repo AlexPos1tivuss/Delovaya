@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { 
   LayoutDashboard, 
   CreditCard, 
@@ -26,6 +28,10 @@ export default function PersonalCabinetPage() {
   const [showCertificatePurchase, setShowCertificatePurchase] = useState(false);
   const [showDocuments, setShowDocuments] = useState(false);
   const [showBilling, setBilling] = useState(false);
+  const [currentBalance, setCurrentBalance] = useState(1250.00);
+  
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: userServices } = useQuery({
     queryKey: ["/api/user-services"],
@@ -359,52 +365,22 @@ export default function PersonalCabinetPage() {
         return (
           <div className="space-y-6">
             <div className="flex justify-between items-center">
-              <h2 className="text-2xl font-bold text-secondary">Документы</h2>
+              <h2 className="text-2xl font-bold text-secondary">Корпоративные документы</h2>
               <Button onClick={() => setShowDocuments(true)}>
                 <FileText className="w-4 h-4 mr-2" />
-                Корпоративные документы
+                Открыть документы
               </Button>
             </div>
-            {documents && documents.length > 0 ? (
-              <div className="space-y-4">
-                {documents.map((doc: any) => (
-                  <Card key={doc.id}>
-                    <CardHeader>
-                      <CardTitle>{doc.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="grid md:grid-cols-2 gap-4">
-                        <div>
-                          <p className="text-sm text-gray-600">Тип документа</p>
-                          <p className="font-medium">{doc.type}</p>
-                        </div>
-                        <div>
-                          <p className="text-sm text-gray-600">Дата создания</p>
-                          <p className="font-medium">{new Date(doc.createdAt).toLocaleDateString()}</p>
-                        </div>
-                      </div>
-                      {doc.summary && (
-                        <div className="mt-4">
-                          <p className="text-sm text-gray-600">Описание</p>
-                          <p className="text-gray-800">{doc.summary}</p>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            ) : (
-              <Card>
-                <CardContent className="text-center py-8">
-                  <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">Нет документов</h3>
-                  <p className="text-gray-500 mb-4">Здесь будут отображаться ваши документы</p>
-                  <Button onClick={() => setShowDocuments(true)}>
-                    Просмотреть корпоративные документы
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
+            <Card>
+              <CardContent className="text-center py-8">
+                <FileText className="h-12 w-12 text-primary mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">Корпоративные документы компании</h3>
+                <p className="text-gray-500 mb-4">Политика конфиденциальности, использование cookies, лицензии и разрешения</p>
+                <Button onClick={() => setShowDocuments(true)}>
+                  Просмотреть документы
+                </Button>
+              </CardContent>
+            </Card>
           </div>
         );
 
@@ -424,7 +400,7 @@ export default function PersonalCabinetPage() {
                   <CardTitle>Текущий баланс</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold text-primary mb-2">1,250.00 BYN</div>
+                  <div className="text-3xl font-bold text-primary mb-2">{currentBalance.toFixed(2)} BYN</div>
                   <p className="text-sm text-gray-600">Последнее пополнение: 20.06.2025</p>
                 </CardContent>
               </Card>
@@ -514,11 +490,14 @@ export default function PersonalCabinetPage() {
                       answer: "При отключении электричества работает резервное питание узлов связи до 4 часов. Для работы домашнего оборудования необходим источник бесперебойного питания."
                     }
                   ].map((faq, index) => (
-                    <details key={index} className="border border-gray-200 rounded-lg">
-                      <summary className="p-4 cursor-pointer hover:bg-gray-50 font-medium">
-                        {faq.question}
+                    <details key={index} className="border border-gray-200 rounded-lg transition-all duration-200 hover:shadow-sm">
+                      <summary className="p-4 cursor-pointer hover:bg-gray-50 font-medium transition-colors duration-200 flex items-center justify-between">
+                        <span>{faq.question}</span>
+                        <span className="text-gray-400 transition-transform duration-200 [details[open]>&]:rotate-180">
+                          ▼
+                        </span>
                       </summary>
-                      <div className="p-4 pt-0 text-gray-600">
+                      <div className="p-4 pt-0 text-gray-600 animate-fade-in">
                         {faq.answer}
                       </div>
                     </details>
@@ -533,14 +512,29 @@ export default function PersonalCabinetPage() {
                 <CardTitle>Обратиться в поддержку</CardTitle>
               </CardHeader>
               <CardContent>
-                <form onSubmit={(e) => {
+                <form onSubmit={async (e) => {
                   e.preventDefault();
                   const formData = new FormData(e.currentTarget);
-                  // Submit support request
-                  console.log('Support request:', {
-                    subject: formData.get('subject'),
-                    message: formData.get('message')
-                  });
+                  
+                  try {
+                    await apiRequest("POST", "/api/support/contact", {
+                      subject: formData.get('subject'),
+                      message: formData.get('message')
+                    });
+                    
+                    toast({
+                      title: "Обращение отправлено",
+                      description: "Мы получили ваше обращение и ответим в ближайшее время",
+                    });
+                    
+                    e.currentTarget.reset();
+                  } catch (error) {
+                    toast({
+                      title: "Ошибка",
+                      description: "Не удалось отправить обращение. Попробуйте снова.",
+                      variant: "destructive",
+                    });
+                  }
                 }} className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-2">Тема обращения</label>
@@ -631,7 +625,10 @@ export default function PersonalCabinetPage() {
         )}
         
         {showBilling && (
-          <BillingModal onClose={() => setBilling(false)} />
+          <BillingModal 
+            onClose={() => setBilling(false)} 
+            onBalanceUpdate={(amount) => setCurrentBalance(prev => prev + amount)}
+          />
         )}
       </div>
     </div>

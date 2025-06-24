@@ -14,6 +14,7 @@ import { Wifi, ShieldCheck, Network, Phone, X } from "lucide-react";
 
 interface ServiceOrderProps {
   onClose: () => void;
+  selectedService?: string;
 }
 
 export default function ServiceOrder({ onClose }: ServiceOrderProps) {
