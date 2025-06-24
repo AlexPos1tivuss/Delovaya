@@ -133,75 +133,11 @@ export default function ServiceOrder({ onClose }: ServiceOrderProps) {
     if (!selectedService) return null;
 
     switch (selectedService) {
-      case "internet":
-        return (
-          <div className="grid md:grid-cols-2 gap-6">
-            <div>
-              <Label htmlFor="speed">Требуемая скорость</Label>
-              <Select onValueChange={(value) => handleDetailChange("speed", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Выберите скорость" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="100">100 Мбит/с</SelectItem>
-                  <SelectItem value="500">500 Мбит/с</SelectItem>
-                  <SelectItem value="1000">1000 Мбит/с</SelectItem>
-                  <SelectItem value="custom">Индивидуальная</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label htmlFor="connection-type">Тип подключения</Label>
-              <Select onValueChange={(value) => handleDetailChange("connectionType", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Выберите тип" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ethernet">Ethernet</SelectItem>
-                  <SelectItem value="fiber">ВОЛС (до 4 месяцев)</SelectItem>
-                  <SelectItem value="radio">Радиоканал</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        );
 
-      case "signature":
-        return (
-          <div>
-            <Label>Тип сертификата</Label>
-            <RadioGroup 
-              className="mt-2"
-              onValueChange={(value) => handleDetailChange("certificateType", value)}
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="trades" id="trades" />
-                <Label htmlFor="trades">Для участия в торгах</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="reporting" id="reporting" />
-                <Label htmlFor="reporting">Для отчетности</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="gis" id="gis" />
-                <Label htmlFor="gis">Для ГИС ЖКХ</Label>
-              </div>
-            </RadioGroup>
-          </div>
-        );
 
-      case "network":
-        return (
-          <div>
-            <Label htmlFor="network-requirements">Требования к сети</Label>
-            <Textarea
-              id="network-requirements"
-              placeholder="Опишите требования к корпоративной сети..."
-              className="mt-2"
-              onChange={(e) => handleDetailChange("requirements", e.target.value)}
-            />
-          </div>
-        );
+
+
+
 
 
 

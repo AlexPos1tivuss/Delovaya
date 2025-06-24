@@ -25,7 +25,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navigation onLogin={() => window.location.href = "/api/login"} />
+      <Navigation />
       
       {/* Hero Section */}
       <section className="gradient-bg py-20 animate-fade-in">
