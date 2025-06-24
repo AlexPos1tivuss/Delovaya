@@ -36,33 +36,25 @@ export default function Navigation({ user, onLogin, onLogout, onPersonalCabinet 
               <span className="ml-3 text-xl font-bold text-secondary">Деловая сеть</span>
             </Link>
             <div className="hidden md:ml-8 md:flex md:space-x-8">
-              <Link href="/services">
-                <a className={`px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive("/services") ? "text-primary" : "text-gray-600 hover:text-primary"
-                }`}>
-                  Услуги
-                </a>
+              <Link href="/services" className={`px-3 py-2 text-sm font-medium transition-colors ${
+                isActive("/services") ? "text-primary" : "text-gray-600 hover:text-primary"
+              }`}>
+                Услуги
               </Link>
-              <Link href="/solutions">
-                <a className={`px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive("/solutions") ? "text-primary" : "text-gray-600 hover:text-primary"
-                }`}>
-                  Решения
-                </a>
+              <Link href="/solutions" className={`px-3 py-2 text-sm font-medium transition-colors ${
+                isActive("/solutions") ? "text-primary" : "text-gray-600 hover:text-primary"
+              }`}>
+                Решения
               </Link>
-              <Link href="/support">
-                <a className={`px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive("/support") ? "text-primary" : "text-gray-600 hover:text-primary"
-                }`}>
-                  Поддержка
-                </a>
+              <Link href="/support" className={`px-3 py-2 text-sm font-medium transition-colors ${
+                isActive("/support") ? "text-primary" : "text-gray-600 hover:text-primary"
+              }`}>
+                Поддержка
               </Link>
-              <Link href="/about">
-                <a className={`px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive("/about") ? "text-primary" : "text-gray-600 hover:text-primary"
-                }`}>
-                  О компании
-                </a>
+              <Link href="/about" className={`px-3 py-2 text-sm font-medium transition-colors ${
+                isActive("/about") ? "text-primary" : "text-gray-600 hover:text-primary"
+              }`}>
+                О компании
               </Link>
             </div>
           </div>
@@ -123,21 +115,18 @@ export default function Navigation({ user, onLogin, onLogout, onPersonalCabinet 
       {mobileMenuOpen && (
         <div className="md:hidden bg-white border-t border-gray-200">
           <div className="px-2 pt-2 pb-3 space-y-1">
-            <a href="#home" className="block px-3 py-2 text-base font-medium text-gray-900 hover:text-primary">
-              Главная
-            </a>
-            <a href="#services" className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-primary">
+            <Link href="/services" className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-primary">
               Услуги
-            </a>
-            <a href="#solutions" className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-primary">
+            </Link>
+            <Link href="/solutions" className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-primary">
               Решения
-            </a>
-            <a href="#support" className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-primary">
+            </Link>
+            <Link href="/support" className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-primary">
               Поддержка
-            </a>
-            <a href="#about" className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-primary">
+            </Link>
+            <Link href="/about" className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-primary">
               О компании
-            </a>
+            </Link>
             <div className="px-3 py-2 space-y-2">
               {user ? (
                 <>

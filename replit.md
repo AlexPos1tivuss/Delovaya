@@ -112,3 +112,11 @@ Preferred communication style: Simple, everyday language.
 
 Changelog:
 - June 24, 2025. Initial setup
+- June 24, 2025. Added full navigation system with dedicated pages:
+  - Services page with all company services (network security, home internet, business internet, student internet, guest WiFi)
+  - Solutions page showcasing real client implementations (Euroopt, Pizza Tempo, Priorbank, Hippo)
+  - Support page with interactive chatbot and FAQ system
+  - About page with company information and values
+  - Updated navigation with proper routing using Wouter
+  - Enhanced landing page with prominent Personal Cabinet button
+  - Added scroll animations and improved visual appeal

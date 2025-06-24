@@ -44,17 +44,17 @@ export default function Landing() {
                 <Button 
                   size="lg" 
                   className="bg-white text-primary hover:bg-gray-100"
-                  onClick={() => setShowServiceOrder(true)}
+                  onClick={() => window.location.href = "/api/login"}
                 >
-                  Заказать услугу
+                  Личный кабинет
                 </Button>
                 <Button 
                   size="lg" 
                   variant="outline" 
                   className="border-white text-white hover:bg-white hover:text-primary"
-                  onClick={() => window.location.href = "/api/login"}
+                  onClick={() => setShowServiceOrder(true)}
                 >
-                  Личный кабинет
+                  Заказать услугу
                 </Button>
               </div>
             </div>
@@ -176,8 +176,11 @@ export default function Landing() {
                   <span>Безопасное соединение</span>
                 </div>
               </div>
-              <Button className="bg-white text-primary hover:bg-gray-100">
-                Карта точек Wi-Fi
+              <Button 
+                className="bg-white text-primary hover:bg-gray-100"
+                onClick={() => window.location.href = "/api/login"}
+              >
+                Личный кабинет
               </Button>
             </div>
           </div>
