@@ -85,6 +85,11 @@ export interface IStorage {
   // Admin operations
   getAllOrders(): Promise<Order[]>;
   getAllUsers(): Promise<User[]>;
+  
+  // Payment operations
+  createPayment(payment: InsertPayment): Promise<Payment>;
+  getPayment(paymentId: string): Promise<Payment | undefined>;
+  updatePaymentStatus(paymentId: string, status: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {

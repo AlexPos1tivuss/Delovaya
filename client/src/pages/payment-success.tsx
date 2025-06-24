@@ -7,82 +7,58 @@ export default function PaymentSuccess() {
   const [isProcessed, setIsProcessed] = useState(false);
   
   useEffect(() => {
-    // Get payment ID from URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const paymentId = urlParams.get('id');
-    const amount = urlParams.get('amount');
-    
-    if (paymentId && !isProcessed) {
-      const sessionToken = urlParams.get('session');
+    const processPayment = async () => {
+      // Get payment ID from URL
+      const urlParams = new URLSearchParams(window.location.search);
+      const paymentId = urlParams.get('id');
+      const amount = urlParams.get('amount');
       
-      // Mark payment as completed with cross-device support
-      const completedPayments = JSON.parse(localStorage.getItem('completedPayments') || '[]');
-      if (!completedPayments.includes(paymentId)) {
-        completedPayments.push(paymentId);
-        localStorage.setItem('completedPayments', JSON.stringify(completedPayments));
+      if (paymentId && !isProcessed) {
+        const sessionToken = urlParams.get('session');
+        
+        // Mark payment as completed in database
         setIsProcessed(true);
         
-        // Store completion in multiple ways for cross-device access
-        if (sessionToken) {
-          const paymentData = {
-            paymentId,
-            sessionToken,
-            amount,
-            completed: true,
-            status: 'completed',
-            timestamp: Date.now()
-          };
-          
-          // Store in multiple keys for better cross-device detection
-          const keys = [
-            `payment_completed_${paymentId}`,
-            `payment_global_${paymentId}_${sessionToken}`,
-            `erip_payment_${paymentId}_${sessionToken}`,
-            `erip_completed_${paymentId}`,
-            `completed_${paymentId}_${sessionToken}`
-          ];
-          
-          keys.forEach(key => {
-            try {
-              localStorage.setItem(key, JSON.stringify(paymentData));
-              sessionStorage.setItem(key, JSON.stringify(paymentData));
-            } catch (e) {
-              console.log(`Failed to store in ${key}:`, e);
-            }
+        try {
+          // Update payment status in database
+          await fetch(`/api/payments/${paymentId}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ status: 'completed' })
           });
+          
+          // Trigger custom event for any listening components
+          window.dispatchEvent(new CustomEvent('paymentCompleted', { 
+            detail: { paymentId, amount, sessionToken } 
+          }));
           
           // Send to parent window if opened as popup
           if (window.opener) {
             window.opener.postMessage({
               type: 'PAYMENT_COMPLETED',
-              data: paymentData
+              data: { paymentId, amount, sessionToken, completed: true }
             }, '*');
           }
           
-          // Also set global completion markers
-          localStorage.setItem('last_completed_payment', paymentId);
-          localStorage.setItem('last_completed_session', sessionToken);
-          localStorage.setItem('last_completed_amount', amount || '0');
-        }
-        
-        // Trigger custom event
-        window.dispatchEvent(new CustomEvent('paymentCompleted', { 
-          detail: { paymentId, amount, sessionToken } 
-        }));
-        
-        // For mobile devices, try to close the window/tab
-        if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-          setTimeout(() => {
-            try {
-              window.close();
-            } catch (e) {
-              // If can't close, show success message
-              console.log('Payment completed successfully');
-            }
-          }, 3000);
+          // For mobile devices, try to close the window/tab after delay
+          if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+            setTimeout(() => {
+              try {
+                window.close();
+              } catch (e) {
+                console.log('Payment completed successfully');
+              }
+            }, 3000);
+          }
+        } catch (error) {
+          console.error('Error updating payment status:', error);
         }
       }
-    }
+    };
+    
+    processPayment();
   }, [isProcessed]);
 
   const urlParams = new URLSearchParams(window.location.search);

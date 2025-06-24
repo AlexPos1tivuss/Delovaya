@@ -118,41 +118,23 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
       return;
     }
 
-    // Generate unique payment ID and URL with session info
+    // Generate unique payment ID and URL
     const newPaymentId = `pay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const sessionToken = Math.random().toString(36).substr(2, 15);
     const newPaymentUrl = `${window.location.origin}/payment-success?id=${newPaymentId}&amount=${amount}&session=${sessionToken}`;
     
-    // Store session info in multiple storage methods for cross-device detection
-    const paymentData = {
-      sessionToken,
-      amount,
-      timestamp: Date.now(),
-      status: 'pending'
-    };
-    
-    localStorage.setItem(`payment_session_${newPaymentId}`, JSON.stringify(paymentData));
-    
-    // Also store in a way that persists across browser sessions/devices
     try {
-      // Use IndexedDB or similar persistent storage
-      sessionStorage.setItem(`payment_session_${newPaymentId}`, JSON.stringify(paymentData));
-      
-      // Try to use a more global approach
-      const globalKey = `erip_payment_${newPaymentId}_${sessionToken}`;
-      localStorage.setItem(globalKey, JSON.stringify(paymentData));
-      
-      // Set a flag that this payment was initiated
-      localStorage.setItem('last_payment_id', newPaymentId);
-      localStorage.setItem('last_payment_session', sessionToken);
-    } catch (e) {
-      console.log('Extended storage failed, using basic localStorage');
-    }
-    
-    setPaymentId(newPaymentId);
-    setPaymentUrl(newPaymentUrl);
+      // Create payment record in database
+      await apiRequest("POST", "/api/payments", {
+        paymentId: newPaymentId,
+        sessionToken,
+        amount,
+        userId: null // For anonymous payments
+      });
 
-    try {
+      setPaymentId(newPaymentId);
+      setPaymentUrl(newPaymentUrl);
+
       // Generate QR code
       const qrDataUrl = await QRCode.toDataURL(newPaymentUrl, {
         width: 256,
@@ -171,7 +153,7 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     } catch (error) {
       toast({
         title: "Ошибка",
-        description: "Не удалось создать QR код",
+        description: "Не удалось создать платеж",
         variant: "destructive",
       });
     }
@@ -181,84 +163,26 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     let pollCount = 0;
     const maxPolls = 150; // 5 minutes max polling
     
-    const checkPayment = () => {
-      // Check multiple storage methods for cross-device support
-      const completedPayments = JSON.parse(localStorage.getItem('completedPayments') || '[]');
-      const sessionInfo = JSON.parse(localStorage.getItem(`payment_session_${paymentId}`) || '{}');
-      
-      // Check if payment was completed (local)
-      if (completedPayments.includes(paymentId)) {
-        setQrScanned(true);
-        setTimeout(() => {
-          onBalanceUpdate?.(parseFloat(amount));
-          toast({
-            title: "Платеж завершен",
-            description: `Баланс пополнен на ${amount} BYN`,
-          });
-          onClose();
-        }, 2000);
-        return;
-      }
-      
-      // Check cross-device completion with multiple methods
-      if (sessionInfo.sessionToken) {
-        const keys = [
-          `payment_completed_${paymentId}`,
-          `payment_global_${paymentId}_${sessionInfo.sessionToken}`,
-          `erip_payment_${paymentId}_${sessionInfo.sessionToken}`,
-          `erip_completed_${paymentId}`,
-          `completed_${paymentId}_${sessionInfo.sessionToken}`
-        ];
+    const checkPayment = async () => {
+      try {
+        // Check payment status from server
+        const response = await apiRequest("GET", `/api/payments/${paymentId}`);
+        const payment = await response.json();
         
-        for (const key of keys) {
-          const completion = localStorage.getItem(key) || sessionStorage.getItem(key);
-          if (completion) {
-            try {
-              const completionData = JSON.parse(completion);
-              if (completionData.completed || completionData.status === 'completed') {
-                setQrScanned(true);
-                setTimeout(() => {
-                  onBalanceUpdate?.(parseFloat(amount));
-                  toast({
-                    title: "Платеж завершен",
-                    description: `Баланс пополнен на ${amount} BYN`,
-                  });
-                  onClose();
-                }, 2000);
-                return;
-              }
-            } catch (e) {
-              console.log('Error parsing completion data:', e);
-            }
-          }
+        if (payment.status === 'completed') {
+          setQrScanned(true);
+          setTimeout(() => {
+            onBalanceUpdate?.(parseFloat(amount));
+            toast({
+              title: "Платеж завершен",
+              description: `Баланс пополнен на ${amount} BYN`,
+            });
+            onClose();
+          }, 2000);
+          return;
         }
-      }
-      
-      // Also check for any completed payments with matching amount
-      const lastPaymentId = localStorage.getItem('last_payment_id');
-      const lastPaymentSession = localStorage.getItem('last_payment_session');
-      if (lastPaymentId && lastPaymentSession) {
-        const anyCompletedKey = `completed_${lastPaymentId}_${lastPaymentSession}`;
-        const anyCompleted = localStorage.getItem(anyCompletedKey) || sessionStorage.getItem(anyCompletedKey);
-        if (anyCompleted) {
-          try {
-            const data = JSON.parse(anyCompleted);
-            if (data.completed && data.amount === amount) {
-              setQrScanned(true);
-              setTimeout(() => {
-                onBalanceUpdate?.(parseFloat(amount));
-                toast({
-                  title: "Платеж завершен",
-                  description: `Баланс пополнен на ${amount} BYN`,
-                });
-                onClose();
-              }, 2000);
-              return;
-            }
-          } catch (e) {
-            console.log('Error checking last payment:', e);
-          }
-        }
+      } catch (error) {
+        console.log('Error checking payment status:', error);
       }
       
       pollCount++;
