@@ -62,7 +62,13 @@ export default function PersonalCabinetPage() {
     queryKey: ["/api/traffic-stats"],
   });
 
-  const menuItems = [
+  const menuItems = isAdmin ? [
+    { id: "admin-dashboard", label: "Админ панель", icon: LayoutDashboard },
+    { id: "admin-orders", label: "Все заказы", icon: ShoppingCart },
+    { id: "admin-users", label: "Пользователи", icon: MessageSquare },
+    { id: "admin-tickets", label: "Обращения", icon: Headphones },
+    { id: "admin-analytics", label: "Аналитика", icon: BarChart3 },
+  ] : [
     { id: "dashboard", label: "Панель управления", icon: LayoutDashboard },
     { id: "services", label: "Мои услуги", icon: Activity },
     { id: "orders", label: "Заказы", icon: ShoppingCart },

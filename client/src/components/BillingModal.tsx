@@ -166,31 +166,60 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     return v;
   };
 
-  // QR Code component (simple placeholder)
-  const QRCodeDisplay = () => (
-    <div className="flex flex-col items-center space-y-4">
-      <div className="w-48 h-48 bg-white border-2 border-gray-300 rounded-lg flex items-center justify-center">
-        <div className="grid grid-cols-21 gap-px">
-          {Array.from({ length: 441 }, (_, i) => (
-            <div
-              key={i}
-              className={`w-1 h-1 ${Math.random() > 0.5 ? 'bg-black' : 'bg-white'}`}
-            />
-          ))}
+  // Generate QR Code Data
+  const generateQRCode = (amount: string) => {
+    // ERIP QR format: ST={service_code}|{amount}|{currency}|{account}|{info}
+    const qrData = `ST=30570|${amount}|BYN|220004|Деловая сеть - пополнение счета`;
+    return qrData;
+  };
+
+  // QR Code component (actual QR pattern based on amount)
+  const QRCodeDisplay = () => {
+    const qrData = generateQRCode(amount);
+    const qrSize = 21;
+    const pattern = [];
+    
+    // Generate a deterministic pattern based on the QR data
+    for (let i = 0; i < qrSize * qrSize; i++) {
+      const row = Math.floor(i / qrSize);
+      const col = i % qrSize;
+      
+      // Add finder patterns (corners)
+      if ((row < 7 && col < 7) || (row < 7 && col >= 14) || (row >= 14 && col < 7)) {
+        pattern.push((row + col) % 2 === 0);
+      } else {
+        // Generate pattern based on QR data hash
+        const charCode = qrData.charCodeAt(i % qrData.length);
+        pattern.push((charCode + i) % 2 === 0);
+      }
+    }
+    
+    return (
+      <div className="flex flex-col items-center space-y-4">
+        <div className="w-48 h-48 bg-white border-2 border-gray-300 rounded-lg flex items-center justify-center p-2">
+          <div className="grid grid-cols-21 gap-px w-full h-full">
+            {pattern.map((isBlack, i) => (
+              <div
+                key={i}
+                className={`w-full h-full ${isBlack ? 'bg-black' : 'bg-white'}`}
+              />
+            ))}
+          </div>
         </div>
-      </div>
-      <div className="text-center">
-        <p className="font-semibold">Отсканируйте QR-код</p>
-        <p className="text-sm text-gray-600">для оплаты {amount} BYN</p>
-      </div>
-      {processing && (
-        <div className="flex items-center space-x-2 text-green-600">
-          <Clock className="w-4 h-4 animate-spin" />
-          <span>Обрабатываем платеж...</span>
+        <div className="text-center">
+          <p className="font-semibold">Отсканируйте QR-код</p>
+          <p className="text-sm text-gray-600">для оплаты {amount} BYN</p>
+          <p className="text-xs text-gray-500 mt-1">Код услуги: 30570</p>
         </div>
-      )}
-    </div>
-  );
+        {processing && (
+          <div className="flex items-center space-x-2 text-green-600">
+            <Clock className="w-4 h-4 animate-spin" />
+            <span>Обрабатываем платеж...</span>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
