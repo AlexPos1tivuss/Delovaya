@@ -81,9 +81,14 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => {
-                        localStorage.removeItem("user");
-                        window.location.reload();
+                      onClick={async () => {
+                        try {
+                          await fetch('/api/auth/logout', { method: 'POST' });
+                          window.location.reload();
+                        } catch (error) {
+                          console.error('Logout error:', error);
+                          window.location.reload();
+                        }
                       }}
                       className="text-gray-600 hover:text-primary"
                     >
@@ -149,9 +154,14 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                     variant="outline" 
                     size="sm" 
                     className="w-full"
-                    onClick={() => {
-                      localStorage.removeItem("user");
-                      window.location.reload();
+                    onClick={async () => {
+                      try {
+                        await fetch('/api/auth/logout', { method: 'POST' });
+                        window.location.reload();
+                      } catch (error) {
+                        console.error('Logout error:', error);
+                        window.location.reload();
+                      }
                     }}
                   >
                     Выйти

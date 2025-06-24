@@ -246,9 +246,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin routes
-  app.get('/api/admin/analytics', requireAuth, async (req: any, res) => {
+  function requireAdmin(req: any, res: any, next: any) {
+    const user = req.session?.user;
+    if (!user || user.email !== 'admin@admin.by') {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    req.user = user;
+    next();
+  }
+
+  app.get('/api/admin/analytics', requireAdmin, async (req: any, res) => {
     try {
-      // In a real app, you'd check if user is admin
       const analytics = await storage.getAnalytics();
       res.json(analytics);
     } catch (error) {
@@ -257,9 +265,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/support-tickets', requireAuth, async (req: any, res) => {
+  app.get('/api/admin/users', requireAdmin, async (req: any, res) => {
     try {
-      // In a real app, you'd check if user is admin
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.get('/api/admin/orders', requireAdmin, async (req: any, res) => {
+    try {
+      const orders = await storage.getAllOrders();
+      res.json(orders);
+    } catch (error) {
+      console.error("Error fetching orders:", error);
+      res.status(500).json({ message: "Failed to fetch orders" });
+    }
+  });
+
+  app.get('/api/admin/support-tickets', requireAdmin, async (req: any, res) => {
+    try {
       const tickets = await storage.getSupportTickets();
       res.json(tickets);
     } catch (error) {
