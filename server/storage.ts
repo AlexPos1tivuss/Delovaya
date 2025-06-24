@@ -60,6 +60,7 @@ export interface IStorage {
   getSupportTicket(ticketId: number): Promise<SupportTicket | undefined>;
   addTicketMessage(message: InsertTicketMessage): Promise<TicketMessage>;
   getTicketMessages(ticketId: number): Promise<TicketMessage[]>;
+  updateTicketStatus(ticketId: number, status: string): Promise<void>;
   
   // Traffic statistics operations
   addTrafficStats(stats: InsertTrafficStats): Promise<TrafficStats>;

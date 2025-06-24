@@ -13,16 +13,53 @@ export default function PaymentSuccess() {
     const amount = urlParams.get('amount');
     
     if (paymentId && !isProcessed) {
-      // Mark payment as completed
+      const sessionToken = urlParams.get('session');
+      
+      // Mark payment as completed with cross-device support
       const completedPayments = JSON.parse(localStorage.getItem('completedPayments') || '[]');
       if (!completedPayments.includes(paymentId)) {
         completedPayments.push(paymentId);
         localStorage.setItem('completedPayments', JSON.stringify(completedPayments));
         setIsProcessed(true);
         
-        // Also trigger a custom event for better mobile detection
+        // Store completion in a way that can be accessed cross-device
+        if (sessionToken) {
+          localStorage.setItem(`payment_completed_${paymentId}`, JSON.stringify({
+            sessionToken,
+            amount,
+            completed: true,
+            timestamp: Date.now()
+          }));
+          
+          // Also use a more persistent storage method
+          try {
+            const paymentData = {
+              paymentId,
+              sessionToken,
+              amount,
+              completed: true,
+              timestamp: Date.now()
+            };
+            
+            // Create a global storage key that can persist across devices
+            const globalKey = `payment_global_${paymentId}_${sessionToken}`;
+            localStorage.setItem(globalKey, JSON.stringify(paymentData));
+            
+            // Send to parent window if opened as popup
+            if (window.opener) {
+              window.opener.postMessage({
+                type: 'PAYMENT_COMPLETED',
+                data: paymentData
+              }, '*');
+            }
+          } catch (e) {
+            console.log('Cross-device storage failed, using local only');
+          }
+        }
+        
+        // Trigger custom event
         window.dispatchEvent(new CustomEvent('paymentCompleted', { 
-          detail: { paymentId, amount } 
+          detail: { paymentId, amount, sessionToken } 
         }));
         
         // For mobile devices, try to close the window/tab

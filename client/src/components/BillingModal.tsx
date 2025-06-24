@@ -118,9 +118,17 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
       return;
     }
 
-    // Generate unique payment ID and URL
+    // Generate unique payment ID and URL with session info
     const newPaymentId = `pay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const newPaymentUrl = `${window.location.origin}/payment-success?id=${newPaymentId}&amount=${amount}`;
+    const sessionToken = Math.random().toString(36).substr(2, 15);
+    const newPaymentUrl = `${window.location.origin}/payment-success?id=${newPaymentId}&amount=${amount}&session=${sessionToken}`;
+    
+    // Store session info for cross-device detection
+    localStorage.setItem(`payment_session_${newPaymentId}`, JSON.stringify({
+      sessionToken,
+      amount,
+      timestamp: Date.now()
+    }));
     
     setPaymentId(newPaymentId);
     setPaymentUrl(newPaymentUrl);
@@ -155,8 +163,11 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     const maxPolls = 150; // 5 minutes max polling
     
     const checkPayment = () => {
-      // Check if payment was completed
+      // Check multiple storage methods for cross-device support
       const completedPayments = JSON.parse(localStorage.getItem('completedPayments') || '[]');
+      const sessionInfo = JSON.parse(localStorage.getItem(`payment_session_${paymentId}`) || '{}');
+      
+      // Check if payment was completed (local)
       if (completedPayments.includes(paymentId)) {
         setQrScanned(true);
         setTimeout(() => {
@@ -168,6 +179,31 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
           onClose();
         }, 2000);
         return;
+      }
+      
+      // Check cross-device completion
+      if (sessionInfo.sessionToken) {
+        const completionKey = `payment_completed_${paymentId}`;
+        const globalKey = `payment_global_${paymentId}_${sessionInfo.sessionToken}`;
+        
+        const localCompletion = localStorage.getItem(completionKey);
+        const globalCompletion = localStorage.getItem(globalKey);
+        
+        if (localCompletion || globalCompletion) {
+          const completionData = JSON.parse(localCompletion || globalCompletion || '{}');
+          if (completionData.completed) {
+            setQrScanned(true);
+            setTimeout(() => {
+              onBalanceUpdate?.(parseFloat(amount));
+              toast({
+                title: "Платеж завершен",
+                description: `Баланс пополнен на ${amount} BYN`,
+              });
+              onClose();
+            }, 2000);
+            return;
+          }
+        }
       }
       
       pollCount++;

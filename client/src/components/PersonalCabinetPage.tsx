@@ -42,6 +42,7 @@ export default function PersonalCabinetPage() {
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
   const [currentBalance, setCurrentBalance] = useState(1250.00);
+  const [adminResponses, setAdminResponses] = useState<{[key: number]: string}>({});
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -70,6 +71,43 @@ export default function PersonalCabinetPage() {
       });
     },
   });
+
+  // Admin response mutations
+  const handleAdminResponse = (ticketId: number, message: string) => {
+    if (!message.trim()) return;
+    
+    // Send response and mark ticket as resolved
+    apiRequest("POST", `/api/support-tickets/${ticketId}/respond`, {
+      message: message.trim(),
+      isFromSupport: true
+    }).then(() => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/support-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/support-tickets"] });
+      setAdminResponses(prev => ({ ...prev, [ticketId]: '' }));
+      toast({
+        title: "Ответ отправлен",
+        description: "Пользователь получит ваш ответ",
+      });
+    }).catch(() => {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось отправить ответ",
+        variant: "destructive",
+      });
+    });
+  };
+
+  const handleResolveTicket = (ticketId: number) => {
+    apiRequest("PATCH", `/api/support-tickets/${ticketId}`, {
+      status: "resolved"
+    }).then(() => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/support-tickets"] });
+      toast({
+        title: "Тикет решен",
+        description: "Тикет помечен как решенный",
+      });
+    });
+  };
   const { user } = useCustomAuth();
 
   const { data: userServices } = useQuery({
@@ -639,13 +677,31 @@ export default function PersonalCabinetPage() {
                         </span>
                       </div>
                       <p className="text-gray-700 mb-4">{ticket.description}</p>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
-                          Ответить
-                        </Button>
-                        <Button size="sm" variant="outline">
-                          Решен
-                        </Button>
+                      <div className="space-y-3">
+                        <Input
+                          placeholder="Введите ответ пользователю..."
+                          value={adminResponses[ticket.id] || ''}
+                          onChange={(e) => setAdminResponses(prev => ({
+                            ...prev,
+                            [ticket.id]: e.target.value
+                          }))}
+                        />
+                        <div className="flex gap-2">
+                          <Button 
+                            size="sm" 
+                            onClick={() => handleAdminResponse(ticket.id, adminResponses[ticket.id] || '')}
+                            disabled={!adminResponses[ticket.id]?.trim()}
+                          >
+                            Отправить ответ
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleResolveTicket(ticket.id)}
+                          >
+                            Решен
+                          </Button>
+                        </div>
                       </div>
                     </Card>
                   ))
