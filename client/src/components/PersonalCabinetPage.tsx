@@ -632,6 +632,10 @@ export default function PersonalCabinetPage() {
             onBalanceUpdate={(amount) => setCurrentBalance(prev => prev + amount)}
           />
         )}
+
+        {showSupportTickets && (
+          <SupportTicketView onClose={() => setShowSupportTickets(false)} />
+        )}
       </div>
     </div>
   );

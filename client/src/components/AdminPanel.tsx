@@ -2,24 +2,25 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { 
-  BarChart3, 
+  X, 
   Users, 
   ShoppingCart, 
-  Headphones,
-  X,
-  TrendingUp,
-  Plus,
-  Edit,
-  Trash2,
+  MessageSquare,
+  BarChart3,
+  Eye,
   CheckCircle,
-  Settings
+  Clock,
+  AlertCircle,
+  Send
 } from "lucide-react";
 
 interface AdminPanelProps {
@@ -27,26 +28,14 @@ interface AdminPanelProps {
 }
 
 export default function AdminPanel({ onClose }: AdminPanelProps) {
-  const [activeSection, setActiveSection] = useState("dashboard");
-  const [editingOrder, setEditingOrder] = useState<any>(null);
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [replyMessage, setReplyMessage] = useState("");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: analytics } = useQuery({
     queryKey: ["/api/admin/analytics"],
   });
-
-  const { data: supportTickets } = useQuery({
-    queryKey: ["/api/admin/support-tickets"],
-  });
-
-  const menuItems = [
-    { id: "dashboard", label: "Аналитика", icon: BarChart3 },
-    { id: "clients", label: "Клиенты", icon: Users },
-    { id: "orders", label: "Заказы", icon: ShoppingCart },
-    { id: "support", label: "Обращения", icon: Headphones },
-    { id: "services", label: "Управление услугами", icon: Settings },
-  ];
 
   const { data: orders } = useQuery({
     queryKey: ["/api/admin/orders"],
@@ -56,345 +45,285 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
     queryKey: ["/api/admin/users"],
   });
 
+  const { data: supportTickets } = useQuery({
+    queryKey: ["/api/admin/support-tickets"],
+  });
+
   const updateOrderMutation = useMutation({
-    mutationFn: async (data: { orderId: number; status: string; comment?: string }) => {
-      return await apiRequest("PUT", `/api/admin/orders/${data.orderId}`, data);
-    },
+    mutationFn: ({ orderId, status, comment }: { orderId: number; status: string; comment?: string }) =>
+      apiRequest("PUT", `/api/orders/${orderId}/status`, { status, comment }),
     onSuccess: () => {
-      toast({
-        title: "Заказ обновлен",
-        description: "Статус заказа успешно изменен",
-      });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/orders"] });
-      setEditingOrder(null);
-    },
-    onError: () => {
       toast({
-        title: "Ошибка",
-        description: "Не удалось обновить заказ",
-        variant: "destructive",
+        title: "Статус заказа обновлен",
+        description: "Изменения сохранены успешно",
       });
     },
   });
 
-  const renderSection = () => {
-    switch (activeSection) {
-      case "dashboard":
-        return (
-          <div>
-            <h3 className="text-2xl font-bold text-secondary mb-6">Аналитика и статистика</h3>
-            
-            {/* Key Metrics */}
-            <div className="grid md:grid-cols-4 gap-6 mb-8">
-              <Card>
-                <CardContent className="p-6">
-                  <div className="text-3xl font-bold text-primary mb-2">
-                    {analytics?.totalClients || 0}
-                  </div>
-                  <div className="text-sm text-gray-600">Всего клиентов</div>
-                  <div className="text-xs text-green-600 mt-1">+12% за месяц</div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6">
-                  <div className="text-3xl font-bold text-accent mb-2">
-                    {analytics?.activeOrders || 0}
-                  </div>
-                  <div className="text-sm text-gray-600">Активных заказов</div>
-                  <div className="text-xs text-blue-600 mt-1">23 новых</div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6">
-                  <div className="text-3xl font-bold text-secondary mb-2">
-                    {analytics?.revenue || "0"}
-                  </div>
-                  <div className="text-sm text-gray-600">Выручка (BYN)</div>
-                  <div className="text-xs text-green-600 mt-1">+8% за месяц</div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardContent className="p-6">
-                  <div className="text-3xl font-bold text-red-600 mb-2">
-                    {analytics?.openTickets || 0}
-                  </div>
-                  <div className="text-sm text-gray-600">Открытых тикетов</div>
-                  <div className="text-xs text-red-600 mt-1">5 критичных</div>
-                </CardContent>
-              </Card>
-            </div>
-            
-            {/* Charts and Analytics */}
-            <div className="grid lg:grid-cols-2 gap-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Динамика подключений</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-64 bg-gray-50 rounded-lg flex items-center justify-center">
-                    <div className="text-center text-gray-500">
-                      <TrendingUp className="w-12 h-12 mx-auto mb-2" />
-                      <div>График будет загружен...</div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardHeader>
-                  <CardTitle>Распределение услуг</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Интернет</span>
-                      <div className="flex items-center">
-                        <div className="w-20 h-2 bg-gray-200 rounded-full mr-3">
-                          <div className="w-16 h-2 bg-primary rounded-full"></div>
-                        </div>
-                        <span className="text-sm font-medium">80%</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">Электронная подпись</span>
-                      <div className="flex items-center">
-                        <div className="w-20 h-2 bg-gray-200 rounded-full mr-3">
-                          <div className="w-3 h-2 bg-accent rounded-full"></div>
-                        </div>
-                        <span className="text-sm font-medium">15%</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm">IP-телефония</span>
-                      <div className="flex items-center">
-                        <div className="w-20 h-2 bg-gray-200 rounded-full mr-3">
-                          <div className="w-1 h-2 bg-secondary rounded-full"></div>
-                        </div>
-                        <span className="text-sm font-medium">5%</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        );
+  const replyToTicketMutation = useMutation({
+    mutationFn: ({ ticketId, message }: { ticketId: number; message: string }) =>
+      apiRequest("POST", `/api/support-tickets/${ticketId}/reply`, { message, isAdmin: true }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/support-tickets"] });
+      setReplyMessage("");
+      toast({
+        title: "Ответ отправлен",
+        description: "Клиент получит уведомление о вашем ответе",
+      });
+    },
+  });
 
-      case "orders":
-        return (
-          <div>
-            <h3 className="text-2xl font-bold text-secondary mb-6">Управление заказами</h3>
-            <div className="space-y-4">
-              {orders?.map((order: any) => (
-                <Card key={order.id}>
-                  <CardContent className="p-6">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-4 mb-2">
-                          <h4 className="font-semibold">Заказ #{order.orderNumber}</h4>
-                          <span className={`px-2 py-1 rounded-full text-xs ${
-                            order.status === 'completed' ? 'bg-green-100 text-green-800' :
-                            order.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
-                            order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
-                            'bg-red-100 text-red-800'
-                          }`}>
-                            {order.status}
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-600">{order.serviceType}</p>
-                        <p className="text-sm text-gray-600">{order.organizationName}</p>
-                        <p className="text-xs text-gray-500 mt-2">
-                          {new Date(order.createdAt).toLocaleDateString('ru-RU')}
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setEditingOrder(order)}
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+  const handleOrderStatusChange = (orderId: number, status: string) => {
+    const comment = prompt("Комментарий к изменению статуса (необязательно):");
+    updateOrderMutation.mutate({ orderId, status, comment: comment || undefined });
+  };
 
-            {editingOrder && (
-              <Card className="mt-6">
-                <CardHeader>
-                  <CardTitle>Редактировать заказ #{editingOrder.orderNumber}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={(e) => {
-                    e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-                    updateOrderMutation.mutate({
-                      orderId: editingOrder.id,
-                      status: formData.get('status') as string,
-                      comment: formData.get('comment') as string
-                    });
-                  }} className="space-y-4">
-                    <div>
-                      <Label htmlFor="status">Статус</Label>
-                      <Select name="status" defaultValue={editingOrder.status}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="pending">Ожидает</SelectItem>
-                          <SelectItem value="in_progress">В работе</SelectItem>
-                          <SelectItem value="completed">Завершен</SelectItem>
-                          <SelectItem value="cancelled">Отменен</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label htmlFor="comment">Комментарий</Label>
-                      <Input name="comment" placeholder="Добавить комментарий..." />
-                    </div>
-                    <div className="flex gap-2">
-                      <Button type="submit" disabled={updateOrderMutation.isPending}>
-                        {updateOrderMutation.isPending ? "Сохранение..." : "Сохранить"}
-                      </Button>
-                      <Button type="button" variant="outline" onClick={() => setEditingOrder(null)}>
-                        Отмена
-                      </Button>
-                    </div>
-                  </form>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        );
+  const handleReplyToTicket = () => {
+    if (!selectedTicket || !replyMessage.trim()) return;
+    replyToTicketMutation.mutate({ 
+      ticketId: selectedTicket.id, 
+      message: replyMessage.trim() 
+    });
+  };
 
-      case "clients":
-        return (
-          <div>
-            <h3 className="text-2xl font-bold text-secondary mb-6">Управление клиентами</h3>
-            <div className="space-y-4">
-              {users?.map((user: any) => (
-                <Card key={user.id}>
-                  <CardContent className="p-6">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-semibold">{user.firstName} {user.lastName}</h4>
-                        <p className="text-sm text-gray-600">{user.email}</p>
-                        <p className="text-xs text-gray-500 mt-2">
-                          Регистрация: {new Date(user.createdAt).toLocaleDateString('ru-RU')}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
-                          Активный
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        );
-
-      case "support":
-        return (
-          <div>
-            <h3 className="text-2xl font-bold text-secondary mb-6">Обращения в поддержку</h3>
-            <div className="space-y-4">
-              {supportTickets?.map((ticket: any) => (
-                <Card key={ticket.id}>
-                  <CardContent className="p-6">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h4 className="font-semibold">Тикет #{ticket.id}</h4>
-                        <p className="text-sm text-gray-600 mt-1">{ticket.subject}</p>
-                        <p className="text-xs text-gray-500 mt-2">
-                          {new Date(ticket.createdAt).toLocaleDateString('ru-RU')}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className={`px-2 py-1 rounded-full text-xs ${
-                          ticket.priority === 'high' ? 'bg-red-100 text-red-800' :
-                          ticket.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-green-100 text-green-800'
-                        }`}>
-                          {ticket.priority}
-                        </span>
-                        <div className="mt-2">
-                          <span className={`px-2 py-1 rounded-full text-xs ${
-                            ticket.status === 'open' ? 'bg-blue-100 text-blue-800' :
-                            ticket.status === 'resolved' ? 'bg-green-100 text-green-800' :
-                            'bg-gray-100 text-gray-800'
-                          }`}>
-                            {ticket.status}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              )) || (
-                <div className="text-center py-8 text-gray-500">
-                  Обращений не найдено
-                </div>
-              )}
-            </div>
-          </div>
-        );
-
-      default:
-        return (
-          <div className="text-center py-8 text-gray-500">
-            Раздел в разработке
-          </div>
-        );
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "pending": return "bg-yellow-100 text-yellow-800";
+      case "processing": return "bg-blue-100 text-blue-800";
+      case "completed": return "bg-green-100 text-green-800";
+      case "cancelled": return "bg-red-100 text-red-800";
+      default: return "bg-gray-100 text-gray-800";
     }
   };
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl h-[90vh] p-0">
-        <DialogHeader className="bg-secondary text-white p-6">
+      <DialogContent className="max-w-7xl max-h-[90vh] overflow-hidden">
+        <DialogHeader className="bg-secondary text-white p-6 -m-6 mb-6">
           <div className="flex justify-between items-center">
-            <DialogTitle className="text-2xl font-bold">Административная панель</DialogTitle>
+            <DialogTitle className="text-xl font-bold flex items-center">
+              <BarChart3 className="w-6 h-6 mr-2" />
+              Панель администратора
+            </DialogTitle>
             <Button variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/20">
               <X className="w-5 h-5" />
             </Button>
           </div>
         </DialogHeader>
-        
-        <div className="flex h-full">
-          {/* Admin Sidebar */}
-          <div className="w-64 bg-gray-50 border-r border-gray-200 p-6">
-            <div className="space-y-2">
-              {menuItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Button
-                    key={item.id}
-                    variant={activeSection === item.id ? "default" : "ghost"}
-                    className="w-full justify-start"
-                    onClick={() => setActiveSection(item.id)}
-                  >
-                    <Icon className="w-4 h-4 mr-2" />
-                    {item.label}
-                  </Button>
-                );
-              })}
-            </div>
+
+        <Tabs defaultValue="analytics" className="h-full flex flex-col">
+          <TabsList className="grid w-full grid-cols-4">
+            <TabsTrigger value="analytics">Аналитика</TabsTrigger>
+            <TabsTrigger value="orders">Заказы</TabsTrigger>
+            <TabsTrigger value="users">Пользователи</TabsTrigger>
+            <TabsTrigger value="support">Поддержка</TabsTrigger>
+          </TabsList>
+
+          <div className="flex-1 overflow-y-auto mt-4">
+            <TabsContent value="analytics" className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Всего клиентов</CardTitle>
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{analytics?.totalClients || 0}</div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Активные заказы</CardTitle>
+                    <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{analytics?.activeOrders || 0}</div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Выручка (BYN)</CardTitle>
+                    <BarChart3 className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{analytics?.revenue || 0}</div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Открытые тикеты</CardTitle>
+                    <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{analytics?.openTickets || 0}</div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="orders" className="space-y-4">
+              <div className="space-y-4">
+                {orders?.map((order: any) => (
+                  <Card key={order.id}>
+                    <CardContent className="p-6">
+                      <div className="flex justify-between items-start">
+                        <div className="space-y-2">
+                          <div className="flex items-center space-x-3">
+                            <h3 className="font-semibold">{order.orderNumber}</h3>
+                            <Badge className={getStatusColor(order.status)}>
+                              {order.status === "pending" && "Ожидает"}
+                              {order.status === "processing" && "Обработка"}
+                              {order.status === "completed" && "Завершен"}
+                              {order.status === "cancelled" && "Отменен"}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-gray-600">Услуга: {order.serviceType}</p>
+                          <p className="text-sm text-gray-600">Пользователь: {order.userId}</p>
+                          <p className="text-sm text-gray-500">Создан: {new Date(order.createdAt).toLocaleDateString()}</p>
+                        </div>
+                        <div className="flex space-x-2">
+                          {order.status === "pending" && (
+                            <Button 
+                              size="sm" 
+                              onClick={() => handleOrderStatusChange(order.id, "processing")}
+                            >
+                              Принять в работу
+                            </Button>
+                          )}
+                          {order.status === "processing" && (
+                            <>
+                              <Button 
+                                size="sm" 
+                                onClick={() => handleOrderStatusChange(order.id, "completed")}
+                                variant="default"
+                              >
+                                Завершить
+                              </Button>
+                              <Button 
+                                size="sm" 
+                                onClick={() => handleOrderStatusChange(order.id, "cancelled")}
+                                variant="destructive"
+                              >
+                                Отменить
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="users" className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {users?.map((user: any) => (
+                  <Card key={user.id}>
+                    <CardContent className="p-4">
+                      <div className="space-y-2">
+                        <h3 className="font-semibold">{user.firstName} {user.lastName}</h3>
+                        <p className="text-sm text-gray-600">{user.email}</p>
+                        <p className="text-sm text-gray-500">
+                          Регистрация: {new Date(user.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="support" className="space-y-4">
+              {!selectedTicket ? (
+                <div className="space-y-4">
+                  {supportTickets?.map((ticket: any) => (
+                    <Card key={ticket.id} className="cursor-pointer hover:shadow-md transition-shadow">
+                      <CardContent className="p-6" onClick={() => setSelectedTicket(ticket)}>
+                        <div className="flex justify-between items-start">
+                          <div className="space-y-2">
+                            <div className="flex items-center space-x-3">
+                              <h3 className="font-semibold">{ticket.subject}</h3>
+                              <Badge variant={ticket.status === "open" ? "destructive" : "secondary"}>
+                                {ticket.status === "open" ? "Открыт" : "Закрыт"}
+                              </Badge>
+                              {ticket.priority === "high" && (
+                                <Badge variant="destructive">Высокий приоритет</Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-gray-600 line-clamp-2">{ticket.description}</p>
+                            <p className="text-sm text-gray-500">
+                              От: {ticket.userId} • {new Date(ticket.createdAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                          <Button size="sm" variant="outline">
+                            <Eye className="w-4 h-4 mr-2" />
+                            Просмотреть
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <Button 
+                      variant="outline" 
+                      onClick={() => setSelectedTicket(null)}
+                    >
+                      ← Назад к тикетам
+                    </Button>
+                    <Badge variant={selectedTicket.status === "open" ? "destructive" : "secondary"}>
+                      {selectedTicket.status === "open" ? "Открыт" : "Закрыт"}
+                    </Badge>
+                  </div>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>{selectedTicket.subject}</CardTitle>
+                      <p className="text-sm text-gray-600">
+                        От: {selectedTicket.userId} • {new Date(selectedTicket.createdAt).toLocaleDateString()}
+                      </p>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="whitespace-pre-wrap">{selectedTicket.description}</p>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Ответить на обращение</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div>
+                        <Label htmlFor="reply">Ваш ответ</Label>
+                        <Textarea
+                          id="reply"
+                          value={replyMessage}
+                          onChange={(e) => setReplyMessage(e.target.value)}
+                          placeholder="Введите ответ клиенту..."
+                          rows={4}
+                        />
+                      </div>
+                      <Button 
+                        onClick={handleReplyToTicket}
+                        disabled={!replyMessage.trim() || replyToTicketMutation.isPending}
+                      >
+                        <Send className="w-4 h-4 mr-2" />
+                        Отправить ответ
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+            </TabsContent>
           </div>
-          
-          {/* Admin Content */}
-          <div className="flex-1 p-6 overflow-y-auto custom-scrollbar">
-            {renderSection()}
-          </div>
-        </div>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );
