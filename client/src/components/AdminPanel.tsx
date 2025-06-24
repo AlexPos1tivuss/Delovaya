@@ -1,15 +1,25 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import { 
   BarChart3, 
   Users, 
   ShoppingCart, 
   Headphones,
   X,
-  TrendingUp
+  TrendingUp,
+  Plus,
+  Edit,
+  Trash2,
+  CheckCircle,
+  Settings
 } from "lucide-react";
 
 interface AdminPanelProps {
@@ -18,6 +28,9 @@ interface AdminPanelProps {
 
 export default function AdminPanel({ onClose }: AdminPanelProps) {
   const [activeSection, setActiveSection] = useState("dashboard");
+  const [editingOrder, setEditingOrder] = useState<any>(null);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
   const { data: analytics } = useQuery({
     queryKey: ["/api/admin/analytics"],
@@ -32,7 +45,37 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
     { id: "clients", label: "Клиенты", icon: Users },
     { id: "orders", label: "Заказы", icon: ShoppingCart },
     { id: "support", label: "Обращения", icon: Headphones },
+    { id: "services", label: "Управление услугами", icon: Settings },
   ];
+
+  const { data: orders } = useQuery({
+    queryKey: ["/api/admin/orders"],
+  });
+
+  const { data: users } = useQuery({
+    queryKey: ["/api/admin/users"],
+  });
+
+  const updateOrderMutation = useMutation({
+    mutationFn: async (data: { orderId: number; status: string; comment?: string }) => {
+      return await apiRequest("PUT", `/api/admin/orders/${data.orderId}`, data);
+    },
+    onSuccess: () => {
+      toast({
+        title: "Заказ обновлен",
+        description: "Статус заказа успешно изменен",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/orders"] });
+      setEditingOrder(null);
+    },
+    onError: () => {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось обновить заказ",
+        variant: "destructive",
+      });
+    },
+  });
 
   const renderSection = () => {
     switch (activeSection) {

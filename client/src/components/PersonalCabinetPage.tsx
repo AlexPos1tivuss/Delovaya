@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   LayoutDashboard, 
-  Settings, 
   CreditCard, 
   BarChart3, 
   ShoppingCart, 
@@ -14,12 +13,19 @@ import {
   Wallet,
   Activity,
   Ticket,
-  Check
+  Check,
+  Plus
 } from "lucide-react";
 import TrafficChart from "./TrafficChart";
+import CertificatePurchase from "./CertificatePurchase";
+import DocumentsModal from "./DocumentsModal";
+import BillingModal from "./BillingModal";
 
 export default function PersonalCabinetPage() {
   const [activeSection, setActiveSection] = useState("dashboard");
+  const [showCertificatePurchase, setShowCertificatePurchase] = useState(false);
+  const [showDocuments, setShowDocuments] = useState(false);
+  const [showBilling, setBilling] = useState(false);
 
   const { data: userServices } = useQuery({
     queryKey: ["/api/user-services"],
@@ -54,7 +60,6 @@ export default function PersonalCabinetPage() {
     { id: "documents", label: "Документы", icon: FileText },
     { id: "support", label: "Поддержка", icon: Headphones },
     { id: "billing", label: "Биллинг", icon: CreditCard },
-    { id: "settings", label: "Настройки", icon: Settings },
   ];
 
   const renderDashboard = () => (
@@ -293,6 +298,269 @@ export default function PersonalCabinetPage() {
             )}
           </div>
         );
+      case "certificates":
+        return (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-secondary">Мои сертификаты</h2>
+              <Button onClick={() => setShowCertificatePurchase(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                Купить сертификат
+              </Button>
+            </div>
+            {certificates && certificates.length > 0 ? (
+              <div className="space-y-4">
+                {certificates.map((cert: any) => (
+                  <Card key={cert.id}>
+                    <CardHeader>
+                      <CardTitle className="flex items-center justify-between">
+                        <span>{cert.certificateType}</span>
+                        <span className={`px-3 py-1 text-sm rounded-full ${
+                          cert.status === 'active' ? 'bg-green-100 text-green-800' :
+                          cert.status === 'expired' ? 'bg-red-100 text-red-800' :
+                          'bg-yellow-100 text-yellow-800'
+                        }`}>
+                          {cert.status === 'active' ? 'Активен' :
+                           cert.status === 'expired' ? 'Истек' : 'Отозван'}
+                        </span>
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-gray-600">Серийный номер</p>
+                          <p className="font-medium">{cert.serialNumber}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-600">Действует до</p>
+                          <p className="font-medium">{new Date(cert.expiresAt).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <ShieldCheck className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">Нет сертификатов</h3>
+                  <p className="text-gray-500 mb-4">Приобретите сертификаты для обеспечения безопасности</p>
+                  <Button onClick={() => setShowCertificatePurchase(true)}>
+                    Купить сертификат
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        );
+
+      case "documents":
+        return (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-secondary">Документы</h2>
+              <Button onClick={() => setShowDocuments(true)}>
+                <FileText className="w-4 h-4 mr-2" />
+                Корпоративные документы
+              </Button>
+            </div>
+            {documents && documents.length > 0 ? (
+              <div className="space-y-4">
+                {documents.map((doc: any) => (
+                  <Card key={doc.id}>
+                    <CardHeader>
+                      <CardTitle>{doc.title}</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div>
+                          <p className="text-sm text-gray-600">Тип документа</p>
+                          <p className="font-medium">{doc.type}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-600">Дата создания</p>
+                          <p className="font-medium">{new Date(doc.createdAt).toLocaleDateString()}</p>
+                        </div>
+                      </div>
+                      {doc.summary && (
+                        <div className="mt-4">
+                          <p className="text-sm text-gray-600">Описание</p>
+                          <p className="text-gray-800">{doc.summary}</p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <Card>
+                <CardContent className="text-center py-8">
+                  <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                  <h3 className="text-lg font-medium text-gray-900 mb-2">Нет документов</h3>
+                  <p className="text-gray-500 mb-4">Здесь будут отображаться ваши документы</p>
+                  <Button onClick={() => setShowDocuments(true)}>
+                    Просмотреть корпоративные документы
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        );
+
+      case "billing":
+        return (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <h2 className="text-2xl font-bold text-secondary">Биллинг</h2>
+              <Button onClick={() => setBilling(true)}>
+                <CreditCard className="w-4 h-4 mr-2" />
+                Пополнить баланс
+              </Button>
+            </div>
+            <div className="grid md:grid-cols-2 gap-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Текущий баланс</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-3xl font-bold text-primary mb-2">1,250.00 BYN</div>
+                  <p className="text-sm text-gray-600">Последнее пополнение: 20.06.2025</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Ежемесячные расходы</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-gray-800 mb-2">385.00 BYN</div>
+                  <p className="text-sm text-gray-600">Средний расход в месяц</p>
+                </CardContent>
+              </Card>
+            </div>
+          </div>
+        );
+
+      case "support":
+        return (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-secondary">Техническая поддержка</h2>
+            
+            {/* Contact Info */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Связаться с нами</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="font-medium">Телефон технической поддержки</p>
+                        <p className="text-primary">+375 17 203-01-01</p>
+                      </div>
+                      <div>
+                        <p className="font-medium">Email</p>
+                        <p className="text-primary">support@delovaya-set.by</p>
+                      </div>
+                      <div>
+                        <p className="font-medium">Режим работы</p>
+                        <p className="text-gray-600">Пн-Пт: 8:00-20:00, Сб-Вс: 9:00-17:00</p>
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="font-medium">Адрес</p>
+                        <div className="text-gray-600">
+                          <p>220004, Республика Беларусь</p>
+                          <p>г. Минск, ул. К. Цеткин, 51, 6 этаж</p>
+                          <p>ст. метро Фрунзенская</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* FAQ */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Часто задаваемые вопросы</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {[
+                    {
+                      question: "Как проверить скорость интернета?",
+                      answer: "Используйте встроенный тест скорости в личном кабинете или внешние сервисы типа speedtest.net. Для точных результатов подключайтесь через кабель, закройте другие программы."
+                    },
+                    {
+                      question: "Что делать при отсутствии интернета?",
+                      answer: "1) Проверьте все кабельные соединения 2) Перезагрузите роутер (выключите на 30 сек) 3) Проверьте индикаторы на оборудовании 4) Обратитесь в техподдержку: +375 17 203-01-01"
+                    },
+                    {
+                      question: "Как настроить Wi-Fi роутер?",
+                      answer: "1) Подключите роутер к питанию и интернету 2) Откройте 192.168.1.1 в браузере 3) Войдите (admin/admin) 4) Настройте название сети и пароль 5) Сохраните настройки"
+                    },
+                    {
+                      question: "Как изменить тарифный план?",
+                      answer: "Смена тарифа доступна в личном кабинете в разделе 'Мои услуги' или по телефону поддержки. Изменения вступают в силу с начала следующего расчетного периода."
+                    },
+                    {
+                      question: "Работает ли интернет при отключении электричества?",
+                      answer: "При отключении электричества работает резервное питание узлов связи до 4 часов. Для работы домашнего оборудования необходим источник бесперебойного питания."
+                    }
+                  ].map((faq, index) => (
+                    <details key={index} className="border border-gray-200 rounded-lg">
+                      <summary className="p-4 cursor-pointer hover:bg-gray-50 font-medium">
+                        {faq.question}
+                      </summary>
+                      <div className="p-4 pt-0 text-gray-600">
+                        {faq.answer}
+                      </div>
+                    </details>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Support Form */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Обратиться в поддержку</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <form className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Тема обращения</label>
+                    <select className="w-full p-3 border border-gray-300 rounded-lg">
+                      <option>Техническая проблема</option>
+                      <option>Вопрос по тарифам</option>
+                      <option>Смена тарифного плана</option>
+                      <option>Проблемы с оплатой</option>
+                      <option>Другое</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Сообщение</label>
+                    <textarea 
+                      rows={4} 
+                      className="w-full p-3 border border-gray-300 rounded-lg"
+                      placeholder="Опишите вашу проблему или вопрос..."
+                    ></textarea>
+                  </div>
+                  <Button className="w-full">
+                    Отправить обращение
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        );
+
       default:
         return (
           <div className="text-center py-8">
@@ -342,6 +610,19 @@ export default function PersonalCabinetPage() {
             {renderContent()}
           </div>
         </div>
+
+        {/* Modals */}
+        {showCertificatePurchase && (
+          <CertificatePurchase onClose={() => setShowCertificatePurchase(false)} />
+        )}
+        
+        {showDocuments && (
+          <DocumentsModal onClose={() => setShowDocuments(false)} />
+        )}
+        
+        {showBilling && (
+          <BillingModal onClose={() => setBilling(false)} />
+        )}
       </div>
     </div>
   );

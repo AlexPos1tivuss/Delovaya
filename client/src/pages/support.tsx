@@ -145,7 +145,7 @@ export default function SupportPage() {
                     className="text-left justify-start text-sm"
                   >
                     <span className="mr-2">📞</span>
-                    Позвонить: +375 17 123-45-67
+                    Позвонить: +375 17 203-01-01
                   </Button>
                 </div>
               </div>

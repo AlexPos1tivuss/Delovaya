@@ -259,15 +259,19 @@ export default function Landing() {
               <div className="space-y-2 text-gray-300">
                 <div className="flex items-center">
                   <Phone className="w-4 h-4 mr-2" />
-                  <span>+375 17 123-45-67</span>
+                  <span>+375 17 203-01-01</span>
                 </div>
                 <div className="flex items-center">
                   <span className="w-4 h-4 mr-2">✉️</span>
                   <span>info@delovaya-set.by</span>
                 </div>
-                <div className="flex items-center">
-                  <span className="w-4 h-4 mr-2">📍</span>
-                  <span>г. Минск, ул. Деловая, 1</span>
+                <div className="flex items-start">
+                  <span className="w-4 h-4 mr-2 mt-1">📍</span>
+                  <div>
+                    <div>220004, Республика Беларусь</div>
+                    <div>г. Минск, ул. К. Цеткин, 51, 6 этаж</div>
+                    <div>ст. метро Фрунзенская</div>
+                  </div>
                 </div>
               </div>
             </div>
