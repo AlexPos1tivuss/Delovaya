@@ -246,7 +246,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin routes
-  app.get('/api/admin/analytics', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/analytics', requireAuth, async (req: any, res) => {
     try {
       // In a real app, you'd check if user is admin
       const analytics = await storage.getAnalytics();
@@ -257,7 +257,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/admin/support-tickets', isAuthenticated, async (req: any, res) => {
+  app.get('/api/admin/support-tickets', requireAuth, async (req: any, res) => {
     try {
       // In a real app, you'd check if user is admin
       const tickets = await storage.getSupportTickets();
