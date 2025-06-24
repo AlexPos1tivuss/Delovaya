@@ -622,11 +622,32 @@ export default function PersonalCabinetPage() {
               <div className="space-y-4">
                 {allTickets && allTickets.length > 0 ? (
                   allTickets.map((ticket: any) => (
-                    <AdminTicketCard 
-                      key={ticket.id} 
-                      ticket={ticket} 
-                      onRespond={respondToTicketMutation.mutate}
-                    />
+                    <Card key={ticket.id} className="p-4">
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <h3 className="font-semibold">{ticket.subject}</h3>
+                          <p className="text-sm text-gray-600">Тикет: {ticket.ticketNumber}</p>
+                          <p className="text-sm text-gray-500">От: {ticket.userId}</p>
+                        </div>
+                        <span className={`px-2 py-1 text-xs rounded-full ${
+                          ticket.status === 'resolved' ? 'bg-green-100 text-green-800' :
+                          ticket.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                          'bg-yellow-100 text-yellow-800'
+                        }`}>
+                          {ticket.status === 'resolved' ? 'Решен' :
+                           ticket.status === 'in_progress' ? 'В работе' : 'Новый'}
+                        </span>
+                      </div>
+                      <p className="text-gray-700 mb-4">{ticket.description}</p>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline">
+                          Ответить
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          Решен
+                        </Button>
+                      </div>
+                    </Card>
                   ))
                 ) : (
                   <Card>

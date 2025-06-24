@@ -151,6 +151,9 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
   };
 
   const pollForPayment = (paymentId: string) => {
+    let pollCount = 0;
+    const maxPolls = 150; // 5 minutes max polling
+    
     const checkPayment = () => {
       // Check if payment was completed
       const completedPayments = JSON.parse(localStorage.getItem('completedPayments') || '[]');
@@ -166,10 +169,43 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
         }, 2000);
         return;
       }
-      // Continue polling every 2 seconds
-      setTimeout(checkPayment, 2000);
+      
+      pollCount++;
+      if (pollCount < maxPolls) {
+        // Continue polling every 2 seconds
+        setTimeout(checkPayment, 2000);
+      } else {
+        // Stop polling after 5 minutes
+        toast({
+          title: "Время ожидания истекло",
+          description: "Проверьте статус платежа в истории операций",
+          variant: "destructive",
+        });
+      }
     };
+    
+    // Also listen for custom payment events (for better mobile support)
+    const handlePaymentEvent = (event: CustomEvent) => {
+      if (event.detail.paymentId === paymentId) {
+        setQrScanned(true);
+        setTimeout(() => {
+          onBalanceUpdate?.(parseFloat(amount));
+          toast({
+            title: "Платеж завершен",
+            description: `Баланс пополнен на ${amount} BYN`,
+          });
+          onClose();
+        }, 2000);
+      }
+    };
+    
+    window.addEventListener('paymentCompleted', handlePaymentEvent as EventListener);
     checkPayment();
+    
+    // Cleanup event listener
+    return () => {
+      window.removeEventListener('paymentCompleted', handlePaymentEvent as EventListener);
+    };
   };
 
   return (
@@ -383,14 +419,20 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
                     Сумма к оплате: {amount} BYN
                   </p>
                   {!qrScanned && paymentUrl && (
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => window.open(paymentUrl, '_blank')}
-                      className="text-xs mb-3"
-                    >
-                      Открыть ссылку для оплаты
-                    </Button>
+                    <div className="space-y-2">
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => window.open(paymentUrl, '_blank')}
+                        className="text-xs w-full"
+                      >
+                        Открыть ссылку для оплаты
+                      </Button>
+                      <p className="text-xs text-gray-400">
+                        Или скопируйте ссылку: <br/>
+                        <span className="break-all font-mono text-blue-600">{paymentUrl}</span>
+                      </p>
+                    </div>
                   )}
                 </div>
                 <div className="text-center">
