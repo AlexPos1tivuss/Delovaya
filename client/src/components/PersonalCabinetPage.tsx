@@ -70,6 +70,7 @@ export default function PersonalCabinetPage() {
     { id: "documents", label: "Документы", icon: FileText },
     { id: "support", label: "Поддержка", icon: Headphones },
     { id: "billing", label: "Биллинг", icon: CreditCard },
+    { id: "support-tickets", label: "Мои обращения", icon: MessageSquare },
   ];
 
   const renderDashboard = () => (

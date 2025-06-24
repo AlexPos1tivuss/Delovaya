@@ -48,13 +48,16 @@ export function useAuthState(): AuthContextType {
   const login = async (email: string, password: string): Promise<boolean> => {
     setIsLoading(true);
     
+    // Check if admin login (email field contains "admin" without @)
+    const isAdminLogin = email === "admin" && !email.includes("@");
+    
     // Simple mock authentication - in real app, this would be an API call
     if (email && password) {
       const mockUser: User = {
-        id: Math.random().toString(36).substr(2, 9),
-        email,
-        firstName: email.split('@')[0],
-        lastName: 'User',
+        id: isAdminLogin ? "admin" : Math.random().toString(36).substr(2, 9),
+        email: isAdminLogin ? "admin@delovaya-set.by" : email,
+        firstName: isAdminLogin ? "Администратор" : email.split('@')[0],
+        lastName: isAdminLogin ? "Системы" : 'User',
         profileImageUrl: `https://api.dicebear.com/7.x/initials/svg?seed=${email}`
       };
       

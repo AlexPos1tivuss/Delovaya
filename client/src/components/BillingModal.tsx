@@ -27,189 +27,120 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     cvv: "",
     cardHolder: ""
   });
+  const [processing, setProcessing] = useState(false);
+  const [showQR, setShowQR] = useState(false);
 
   const { toast } = useToast();
 
-  const paymentMutation = useMutation({
-    mutationFn: async (paymentData: any) => {
-      // Simulate payment processing
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      return { 
-        success: true, 
-        transactionId: Math.random().toString(36).substr(2, 9),
-        amount: paymentData.amount
-      };
-    },
-    onSuccess: (data) => {
-      toast({
-        title: "Платеж успешно проведен",
-        description: `Средства зачислены на счет. ID транзакции: ${data.transactionId}`,
-      });
-      
-      // Update balance if callback provided
-      if (onBalanceUpdate) {
-        onBalanceUpdate(data.amount);
-      }
-      
-      onClose();
-    },
-    onError: (error) => {
-      toast({
-        title: "Ошибка платежа",
-        description: "Не удалось провести платеж. Попробуйте снова.",
-        variant: "destructive",
-      });
-    },
-  });
+  const validateCard = () => {
+    const { cardNumber, expiryDate, cvv, cardHolder } = cardData;
+    
+    // Remove spaces and validate card number (simple Luhn algorithm)
+    const cardNum = cardNumber.replace(/\s/g, '');
+    if (cardNum.length < 13 || cardNum.length > 19) {
+      return "Неверный номер карты";
+    }
+
+    // Validate expiry date
+    const [month, year] = expiryDate.split('/');
+    const currentDate = new Date();
+    const currentYear = currentDate.getFullYear() % 100;
+    const currentMonth = currentDate.getMonth() + 1;
+    
+    if (!month || !year || parseInt(month) < 1 || parseInt(month) > 12) {
+      return "Неверный месяц истечения";
+    }
+    
+    if (parseInt(year) < currentYear || (parseInt(year) === currentYear && parseInt(month) < currentMonth)) {
+      return "Карта просрочена";
+    }
+
+    // Validate CVV
+    if (cvv.length < 3 || cvv.length > 4) {
+      return "Неверный CVV код";
+    }
+
+    // Validate name
+    if (cardHolder.trim().length < 2) {
+      return "Введите имя держателя карты";
+    }
+
+    return null;
+  };
 
   const handlePayment = () => {
     if (!paymentMethod || !amount) {
       toast({
         title: "Ошибка",
-        description: "Выберите способ оплаты и укажите сумму",
+        description: "Выберите сумму и способ оплаты",
         variant: "destructive",
       });
       return;
     }
 
-    if (parseFloat(amount) <= 0) {
+    const paymentAmount = parseFloat(amount);
+    if (paymentAmount < 1 || paymentAmount > 10000) {
       toast({
         title: "Ошибка",
-        description: "Сумма должна быть больше 0",
+        description: "Сумма должна быть от 1 до 10000 BYN",
         variant: "destructive",
       });
       return;
     }
 
     if (paymentMethod === "card") {
-      if (!cardData.cardNumber || !cardData.expiryDate || !cardData.cvv || !cardData.cardHolder) {
+      const cardError = validateCard();
+      if (cardError) {
         toast({
-          title: "Ошибка",
-          description: "Заполните все данные карты",
+          title: "Ошибка данных карты",
+          description: cardError,
           variant: "destructive",
         });
         return;
       }
     }
 
-    paymentMutation.mutate({
-      method: paymentMethod,
-      amount: parseFloat(amount),
-      cardData: paymentMethod === "card" ? cardData : null
-    });
-  };
-
-  const openERIP = () => {
-    const validateCard = () => {
-      const { cardNumber, expiryDate, cvv, cardHolder } = cardData;
-      
-      // Remove spaces and validate card number (simple Luhn algorithm)
-      const cardNum = cardNumber.replace(/\s/g, '');
-      if (cardNum.length < 13 || cardNum.length > 19) {
-        return "Неверный номер карты";
-      }
-
-      // Validate expiry date
-      const [month, year] = expiryDate.split('/');
-      const currentDate = new Date();
-      const currentYear = currentDate.getFullYear() % 100;
-      const currentMonth = currentDate.getMonth() + 1;
-      
-      if (!month || !year || parseInt(month) < 1 || parseInt(month) > 12) {
-        return "Неверный месяц истечения";
-      }
-      
-      if (parseInt(year) < currentYear || (parseInt(year) === currentYear && parseInt(month) < currentMonth)) {
-        return "Карта просрочена";
-      }
-
-      // Validate CVV
-      if (cvv.length < 3 || cvv.length > 4) {
-        return "Неверный CVV код";
-      }
-
-      // Validate name
-      if (cardHolder.trim().length < 2) {
-        return "Введите имя держателя карты";
-      }
-
-      return null;
-    };
-
-    const handlePayment = () => {
-      if (!paymentMethod || !amount) {
-        toast({
-          title: "Ошибка",
-          description: "Выберите сумма и способ оплаты",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const paymentAmount = parseFloat(amount);
-      if (paymentAmount < 1 || paymentAmount > 10000) {
-        toast({
-          title: "Ошибка",
-          description: "Сумма должна быть от 1 до 10000 BYN",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      if (paymentMethod === "card") {
-        const cardError = validateCard();
-        if (cardError) {
-          toast({
-            title: "Ошибка данных карты",
-            description: cardError,
-            variant: "destructive",
-          });
-          return;
-        }
-      }
-
-      if (paymentMethod === "erip") {
-        setShowQR(true);
-        // Simulate QR code scan detection
-        setTimeout(() => {
-          setProcessing(true);
-          setTimeout(() => {
-            setProcessing(false);
-            setShowQR(false);
-            
-            if (onBalanceUpdate) {
-              onBalanceUpdate(paymentAmount);
-            }
-            
-            toast({
-              title: "Платеж успешен!",
-              description: `Ваш счет пополнен на ${paymentAmount.toFixed(2)} BYN`,
-            });
-            
-            onClose();
-          }, 2000);
-        }, 5000);
-        return;
-      }
-
-      setProcessing(true);
-
-      // Simulate card payment processing
+    if (paymentMethod === "erip") {
+      setShowQR(true);
+      // Simulate QR code scan detection
       setTimeout(() => {
-        setProcessing(false);
-        
-        if (onBalanceUpdate) {
-          onBalanceUpdate(paymentAmount);
-        }
-        
-        toast({
-          title: "Платеж успешен!",
-          description: `Ваш счет пополнен на ${paymentAmount.toFixed(2)} BYN`,
-        });
-        
-        onClose();
-      }, 2000);
-    };
+        setProcessing(true);
+        setTimeout(() => {
+          setProcessing(false);
+          setShowQR(false);
+          
+          if (onBalanceUpdate) {
+            onBalanceUpdate(paymentAmount);
+          }
+          
+          toast({
+            title: "Платеж успешен!",
+            description: `Ваш счет пополнен на ${paymentAmount.toFixed(2)} BYN`,
+          });
+          
+          onClose();
+        }, 2000);
+      }, 5000);
+      return;
+    }
+
+    setProcessing(true);
+
+    // Simulate card payment processing
+    setTimeout(() => {
+      setProcessing(false);
+      
+      if (onBalanceUpdate) {
+        onBalanceUpdate(paymentAmount);
+      }
+      
+      toast({
+        title: "Платеж успешен!",
+        description: `Ваш счет пополнен на ${paymentAmount.toFixed(2)} BYN`,
+      });
+      
+      onClose();
+    }, 2000);
   };
 
   const formatCardNumber = (value: string) => {
@@ -297,146 +228,127 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
                     onClick={() => setAmount(preset.toString())}
                   >
                     {preset}
-                    </Button>
-                  ))}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {/* Payment Method Selection */}
+            <div>
+              <Label>Способ оплаты</Label>
+              <div className="grid grid-cols-2 gap-3 mt-2">
+                <Card 
+                  className={`cursor-pointer transition-colors ${
+                    paymentMethod === "card" ? "ring-2 ring-primary bg-primary/5" : "hover:bg-gray-50"
+                  }`}
+                  onClick={() => setPaymentMethod("card")}
+                >
+                  <CardContent className="p-4 text-center">
+                    <CreditCard className="w-8 h-8 mx-auto mb-2 text-primary" />
+                    <span className="text-sm font-medium">Банковская карта</span>
+                  </CardContent>
+                </Card>
+                
+                <Card 
+                  className={`cursor-pointer transition-colors ${
+                    paymentMethod === "erip" ? "ring-2 ring-primary bg-primary/5" : "hover:bg-gray-50"
+                  }`}
+                  onClick={() => setPaymentMethod("erip")}
+                >
+                  <CardContent className="p-4 text-center">
+                    <QrCode className="w-8 h-8 mx-auto mb-2 text-primary" />
+                    <span className="text-sm font-medium">ЕРИП QR</span>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+
+            {/* Card Details */}
+            {paymentMethod === "card" && (
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="cardNumber">Номер карты</Label>
+                  <Input
+                    id="cardNumber"
+                    value={cardData.cardNumber}
+                    onChange={(e) => setCardData({...cardData, cardNumber: formatCardNumber(e.target.value)})}
+                    placeholder="1234 5678 9012 3456"
+                    maxLength={19}
+                  />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="expiryDate">Срок действия</Label>
+                    <Input
+                      id="expiryDate"
+                      value={cardData.expiryDate}
+                      onChange={(e) => setCardData({...cardData, expiryDate: formatExpiry(e.target.value)})}
+                      placeholder="MM/YY"
+                      maxLength={5}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="cvv">CVV</Label>
+                    <Input
+                      id="cvv"
+                      type="password"
+                      value={cardData.cvv}
+                      onChange={(e) => setCardData({...cardData, cvv: e.target.value.replace(/\D/g, '')})}
+                      placeholder="123"
+                      maxLength={4}
+                    />
+                  </div>
+                </div>
+                
+                <div>
+                  <Label htmlFor="cardHolder">Имя держателя карты</Label>
+                  <Input
+                    id="cardHolder"
+                    value={cardData.cardHolder}
+                    onChange={(e) => setCardData({...cardData, cardHolder: e.target.value.toUpperCase()})}
+                    placeholder="IVAN PETROV"
+                  />
                 </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Payment Method Selection */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Способ оплаты</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
-                <div className="space-y-4">
-                  {/* ERIP */}
-                  <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                    <RadioGroupItem value="erip" id="erip" />
-                    <Label htmlFor="erip" className="flex-1 cursor-pointer">
-                      <div className="flex items-center">
-                        <Smartphone className="w-6 h-6 text-blue-600 mr-3" />
-                        <div>
-                          <div className="font-medium">ЕРИП</div>
-                          <div className="text-sm text-gray-600">Оплата через банковские приложения</div>
-                        </div>
-                      </div>
-                    </Label>
-                  </div>
-
-                  {/* Bank Card */}
-                  <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                    <RadioGroupItem value="card" id="card" />
-                    <Label htmlFor="card" className="flex-1 cursor-pointer">
-                      <div className="flex items-center">
-                        <CreditCard className="w-6 h-6 text-green-600 mr-3" />
-                        <div>
-                          <div className="font-medium">Банковская карта</div>
-                          <div className="text-sm text-gray-600">Visa, MasterCard, Белкарт</div>
-                        </div>
-                      </div>
-                    </Label>
-                  </div>
-                </div>
-              </RadioGroup>
-            </CardContent>
-          </Card>
-
-          {/* Card Details Form */}
-          {paymentMethod === "card" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Данные банковской карты</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="cardNumber">Номер карты</Label>
-                    <Input
-                      id="cardNumber"
-                      placeholder="1234 5678 9012 3456"
-                      value={cardData.cardNumber}
-                      onChange={(e) => setCardData(prev => ({ ...prev, cardNumber: e.target.value }))}
-                      maxLength={19}
-                    />
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="expiryDate">Срок действия</Label>
-                      <Input
-                        id="expiryDate"
-                        placeholder="MM/YY"
-                        value={cardData.expiryDate}
-                        onChange={(e) => setCardData(prev => ({ ...prev, expiryDate: e.target.value }))}
-                        maxLength={5}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="cvv">CVV</Label>
-                      <Input
-                        id="cvv"
-                        placeholder="123"
-                        value={cardData.cvv}
-                        onChange={(e) => setCardData(prev => ({ ...prev, cvv: e.target.value }))}
-                        maxLength={3}
-                        type="password"
-                      />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="cardHolder">Имя держателя карты</Label>
-                    <Input
-                      id="cardHolder"
-                      placeholder="IVAN IVANOV"
-                      value={cardData.cardHolder}
-                      onChange={(e) => setCardData(prev => ({ ...prev, cardHolder: e.target.value.toUpperCase() }))}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Payment Button */}
-          <div className="flex justify-end space-x-4">
-            <Button variant="outline" onClick={onClose}>
-              Отмена
-            </Button>
-            {paymentMethod === "erip" ? (
-              <Button 
-                onClick={openERIP}
-                disabled={!amount || parseFloat(amount) <= 0}
-              >
-                <Smartphone className="w-4 h-4 mr-2" />
-                Оплатить через ЕРИП
-              </Button>
-            ) : (
-              <Button
-                onClick={handlePayment}
-                disabled={paymentMutation.isPending || !paymentMethod || !amount}
-              >
-                <CreditCard className="w-4 h-4 mr-2" />
-                {paymentMutation.isPending ? "Обработка..." : `Оплатить ${amount || "0"} BYN`}
-              </Button>
             )}
-          </div>
 
-          {/* Security Notice */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <div className="text-sm text-gray-600">
-              <div className="font-medium mb-2">Безопасность платежей:</div>
-              <ul className="space-y-1">
-                <li>• Все платежи защищены SSL-шифрованием</li>
-                <li>• Данные карт не сохраняются на наших серверах</li>
-                <li>• Средства зачисляются на баланс в течение 5 минут</li>
-              </ul>
-            </div>
+            {/* ERIP Instructions */}
+            {paymentMethod === "erip" && (
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h4 className="font-semibold text-blue-900 mb-2">Оплата через ЕРИП QR</h4>
+                <p className="text-sm text-blue-800">
+                  После нажатия кнопки "Оплатить" будет сгенерирован QR-код для оплаты. 
+                  Отсканируйте его мобильным приложением банка для совершения платежа.
+                </p>
+              </div>
+            )}
+
+            {/* Payment Button */}
+            <Button 
+              onClick={handlePayment} 
+              disabled={processing || !amount || !paymentMethod}
+              className="w-full"
+            >
+              {processing ? (
+                <>
+                  <Clock className="w-4 h-4 mr-2 animate-spin" />
+                  Обработка платежа...
+                </>
+              ) : paymentMethod === "erip" ? (
+                <>
+                  <QrCode className="w-4 h-4 mr-2" />
+                  Создать QR для оплаты {amount || "0"} BYN
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="w-4 h-4 mr-2" />
+                  Пополнить счет на {amount || "0"} BYN
+                </>
+              )}
+            </Button>
           </div>
-        </div>
+        )}
       </DialogContent>
     </Dialog>
   );
