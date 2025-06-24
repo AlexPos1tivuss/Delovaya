@@ -176,12 +176,6 @@ export default function Landing() {
                   <span>Безопасное соединение</span>
                 </div>
               </div>
-              <Button 
-                className="bg-white text-primary hover:bg-gray-100"
-                onClick={() => window.location.href = "/api/login"}
-              >
-                Личный кабинет
-              </Button>
             </div>
           </div>
         </div>
@@ -233,25 +227,14 @@ export default function Landing() {
               </p>
             </div>
             
-            <div>
-              <h4 className="text-lg font-semibold mb-4">Услуги</h4>
-              <ul className="space-y-2 text-gray-300">
-                <li><button onClick={() => setShowServiceOrder(true)} className="hover:text-white">Интернет для бизнеса</button></li>
-                <li><button onClick={() => setShowServiceOrder(true)} className="hover:text-white">Корпоративные сети</button></li>
-                <li><button onClick={() => setShowServiceOrder(true)} className="hover:text-white">IP-телефония</button></li>
-                <li><button onClick={() => setShowServiceOrder(true)} className="hover:text-white">Электронная подпись</button></li>
-                <li><span className="hover:text-white cursor-pointer">Free Wi-Fi Minsk</span></li>
-              </ul>
-            </div>
+            
             
             <div>
-              <h4 className="text-lg font-semibold mb-4">Поддержка</h4>
-              <ul className="space-y-2 text-gray-300">
-                <li><button onClick={() => setShowKnowledgeBase(true)} className="hover:text-white">База знаний</button></li>
-                <li><button onClick={() => setShowOrderTracking(true)} className="hover:text-white">Статус заявки</button></li>
-                <li><span className="hover:text-white cursor-pointer">Техподдержка</span></li>
-                <li><span className="hover:text-white cursor-pointer">Контакты</span></li>
-              </ul>
+              
+            </div>
+
+            <div>
+
             </div>
             
             <div>
@@ -263,7 +246,7 @@ export default function Landing() {
                 </div>
                 <div className="flex items-center">
                   <span className="w-4 h-4 mr-2">✉️</span>
-                  <span>info@delovaya-set.by</span>
+                  <span>info@bn.by</span>
                 </div>
                 <div className="flex items-start">
                   <span className="w-4 h-4 mr-2 mt-1">📍</span>
@@ -279,7 +262,7 @@ export default function Landing() {
           
           <div className="border-t border-gray-600 pt-8 flex flex-col md:flex-row justify-between items-center">
             <div className="text-gray-300 mb-4 md:mb-0">
-              © 2024 Деловая сеть. Все права защищены.
+              © 2026 Деловая сеть. Все права защищены.
             </div>
             <div className="flex space-x-6 text-sm text-gray-300">
               <span className="hover:text-white cursor-pointer">Политика конфиденциальности</span>

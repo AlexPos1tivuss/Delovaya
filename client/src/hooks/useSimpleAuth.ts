@@ -6,6 +6,7 @@ interface User {
   firstName?: string;
   lastName?: string;
   profileImageUrl?: string;
+  isAdmin?: boolean;
 }
 
 interface AuthContextType {
@@ -48,14 +49,32 @@ export function useAuthState(): AuthContextType {
   const login = async (email: string, password: string): Promise<boolean> => {
     setIsLoading(true);
     
-    // Simple mock authentication - in real app, this would be an API call
+    // Check for admin credentials
+    if (email === "admin@admin.com" && password === "123") {
+      const adminUser: User = {
+        id: "admin-001",
+        email,
+        firstName: "Admin",
+        lastName: "User",
+        profileImageUrl: "https://api.dicebear.com/7.x/initials/svg?seed=Admin",
+        isAdmin: true
+      };
+      
+      setUser(adminUser);
+      localStorage.setItem('auth_user', JSON.stringify(adminUser));
+      setIsLoading(false);
+      return true;
+    }
+    
+    // Regular user authentication
     if (email && password) {
       const mockUser: User = {
         id: Math.random().toString(36).substr(2, 9),
         email,
         firstName: email.split('@')[0],
         lastName: 'User',
-        profileImageUrl: `https://api.dicebear.com/7.x/initials/svg?seed=${email}`
+        profileImageUrl: `https://api.dicebear.com/7.x/initials/svg?seed=${email}`,
+        isAdmin: false
       };
       
       setUser(mockUser);
