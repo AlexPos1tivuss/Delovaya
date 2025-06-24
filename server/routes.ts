@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import "./types";
 import { 
   insertOrderSchema, 
   insertSupportTicketSchema, 
@@ -84,7 +85,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User services routes
-  app.get('/api/user-services', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user-services', requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const userServices = await storage.getUserServices(userId);
@@ -117,7 +118,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/orders', isAuthenticated, async (req: any, res) => {
+  app.get('/api/orders', requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const orders = await storage.getOrdersByUser(userId);
@@ -163,7 +164,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/support-tickets', isAuthenticated, async (req: any, res) => {
+  app.get('/api/support-tickets', requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const tickets = await storage.getSupportTickets(userId);
@@ -174,7 +175,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/support-tickets/:ticketId/messages', isAuthenticated, async (req, res) => {
+  app.get('/api/support-tickets/:ticketId/messages', requireAuth, async (req, res) => {
     try {
       const ticketId = parseInt(req.params.ticketId);
       const messages = await storage.getTicketMessages(ticketId);
@@ -186,7 +187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Traffic statistics routes
-  app.get('/api/traffic-stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/traffic-stats', requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const startDate = req.query.startDate ? new Date(req.query.startDate as string) : undefined;
@@ -221,7 +222,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/certificates', isAuthenticated, async (req: any, res) => {
+  app.get('/api/certificates', requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const certificates = await storage.getCertificates(userId);
@@ -233,7 +234,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Document routes
-  app.get('/api/documents', isAuthenticated, async (req: any, res) => {
+  app.get('/api/documents', requireAuth, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const documents = await storage.getDocuments(userId);
