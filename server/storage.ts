@@ -458,18 +458,21 @@ export class DatabaseStorage implements IStorage {
     
     if (ticketIds.length === 0) return [];
     
+    // Get support messages for user's tickets
     const messages = await db.select({
       id: ticketMessages.id,
       message: ticketMessages.message,
       createdAt: ticketMessages.createdAt,
       ticketNumber: supportTickets.ticketNumber,
-      senderType: ticketMessages.senderType
+      senderType: ticketMessages.senderType,
+      ticketId: ticketMessages.ticketId
     })
     .from(ticketMessages)
     .innerJoin(supportTickets, eq(ticketMessages.ticketId, supportTickets.id))
-    .where(sql`${ticketMessages.senderType} = 'support'`);
+    .where(eq(ticketMessages.senderType, 'support'));
     
-    return messages;
+    // Filter for user's tickets
+    return messages.filter(msg => ticketIds.includes(msg.ticketId));
   }
 }
 
