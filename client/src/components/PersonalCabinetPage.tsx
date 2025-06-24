@@ -23,12 +23,14 @@ import TrafficChart from "./TrafficChart";
 import CertificatePurchase from "./CertificatePurchase";
 import DocumentsModal from "./DocumentsModal";
 import BillingModal from "./BillingModal";
+import SupportTicketView from "./SupportTicketView";
 
 export default function PersonalCabinetPage() {
   const [activeSection, setActiveSection] = useState("dashboard");
   const [showCertificatePurchase, setShowCertificatePurchase] = useState(false);
   const [showDocuments, setShowDocuments] = useState(false);
   const [showBilling, setBilling] = useState(false);
+  const [showSupportTickets, setShowSupportTickets] = useState(false);
   const [currentBalance, setCurrentBalance] = useState(1250.00);
   
   const { toast } = useToast();

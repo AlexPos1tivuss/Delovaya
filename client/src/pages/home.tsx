@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Navigation from "@/components/Navigation";
 import PersonalCabinetPage from "@/components/PersonalCabinetPage";
 import ServiceOrder from "@/components/ServiceOrder";
 import ChatBot from "@/components/ChatBot";
 import AdminPanel from "@/components/AdminPanel";
-import AdminLogin from "@/components/AdminLogin";
 import AdminLogin from "@/components/AdminLogin";
 
 export default function Home() {
@@ -13,11 +12,17 @@ export default function Home() {
   const [showAdminLogin, setShowAdminLogin] = useState(false);
 
   // Admin panel shortcut (Ctrl+Shift+A)
-  document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey && e.shiftKey && e.key === 'A') {
-      setShowAdminLogin(true);
-    }
-  });
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+        e.preventDefault();
+        setShowAdminLogin(true);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50">
