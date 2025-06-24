@@ -96,9 +96,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Order routes
-  app.post('/api/orders', isAuthenticated, async (req: any, res) => {
+  app.post('/api/orders', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       
       // Generate order number
       const orderNumber = `DN-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
@@ -144,9 +144,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Support ticket routes
-  app.post('/api/support-tickets', isAuthenticated, async (req: any, res) => {
+  app.post('/api/support-tickets', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const ticketNumber = `TK-${new Date().getFullYear()}-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
       
       const ticketData = insertSupportTicketSchema.parse({
@@ -201,9 +201,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Certificate routes
-  app.post('/api/certificates', isAuthenticated, async (req: any, res) => {
+  app.post('/api/certificates', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const serialNumber = `CERT-${Date.now()}-${Math.random().toString(36).substr(2, 6).toUpperCase()}`;
       
       const certificateData = insertCertificateSchema.parse({
