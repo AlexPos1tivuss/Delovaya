@@ -9,6 +9,7 @@ import {
   trafficStats,
   certificates,
   documents,
+  payments,
   type User,
   type UpsertUser,
   type Service,
@@ -20,6 +21,8 @@ import {
   type TrafficStats,
   type Certificate,
   type Document,
+  type Payment,
+  type InsertPayment,
   type InsertService,
   type InsertUserService,
   type InsertOrder,
@@ -429,6 +432,26 @@ export class DatabaseStorage implements IStorage {
     ];
   }
 
+  // Payment operations
+  async createPayment(payment: InsertPayment): Promise<Payment> {
+    const [newPayment] = await db.insert(payments).values(payment).returning();
+    return newPayment;
+  }
+
+  async getPayment(paymentId: string): Promise<Payment | undefined> {
+    const [payment] = await db.select().from(payments).where(eq(payments.paymentId, paymentId));
+    return payment;
+  }
+
+  async updatePaymentStatus(paymentId: string, status: string): Promise<void> {
+    await db.update(payments)
+      .set({ 
+        status, 
+        completedAt: status === 'completed' ? new Date() : null 
+      })
+      .where(eq(payments.paymentId, paymentId));
+  }
+
   async getUserTicketMessages(userId: string): Promise<any[]> {
     const userTickets = await db.select().from(supportTickets).where(eq(supportTickets.userId, userId));
     const ticketIds = userTickets.map(t => t.id);
@@ -440,11 +463,11 @@ export class DatabaseStorage implements IStorage {
       message: ticketMessages.message,
       createdAt: ticketMessages.createdAt,
       ticketNumber: supportTickets.ticketNumber,
-      isFromSupport: ticketMessages.isFromSupport
+      senderType: ticketMessages.senderType
     })
     .from(ticketMessages)
     .innerJoin(supportTickets, eq(ticketMessages.ticketId, supportTickets.id))
-    .where(sql`${ticketMessages.ticketId} IN (${ticketIds.join(',')}) AND ${ticketMessages.isFromSupport} = true`);
+    .where(sql`${ticketMessages.senderType} = 'support'`);
     
     return messages;
   }

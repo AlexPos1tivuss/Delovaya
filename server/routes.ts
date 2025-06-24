@@ -325,7 +325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ticketId: parseInt(id),
         senderId: req.user.id,
         message,
-        senderType: "admin"
+        senderType: "support"
       });
       res.json({ success: true });
     } catch (error) {
@@ -342,6 +342,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching ticket messages:", error);
       res.status(500).json({ message: "Failed to fetch ticket messages" });
+    }
+  });
+
+  // Payment routes for ERIP - NO AUTH REQUIRED
+  app.post("/api/payments", async (req, res) => {
+    try {
+      const { paymentId, sessionToken, amount, userId } = req.body;
+      
+      const payment = await storage.createPayment({
+        paymentId,
+        sessionToken,
+        amount,
+        userId: userId || null,
+        status: "pending"
+      });
+      
+      res.json(payment);
+    } catch (error) {
+      console.error("Error creating payment:", error);
+      res.status(500).json({ message: "Failed to create payment" });
+    }
+  });
+
+  app.get("/api/payments/:paymentId", async (req, res) => {
+    try {
+      const paymentId = req.params.paymentId;
+      const payment = await storage.getPayment(paymentId);
+      
+      if (!payment) {
+        return res.status(404).json({ message: "Payment not found" });
+      }
+      
+      res.json(payment);
+    } catch (error) {
+      console.error("Error fetching payment:", error);
+      res.status(500).json({ message: "Failed to fetch payment" });
+    }
+  });
+
+  app.patch("/api/payments/:paymentId", async (req, res) => {
+    try {
+      const paymentId = req.params.paymentId;
+      const { status } = req.body;
+      
+      await storage.updatePaymentStatus(paymentId, status);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating payment:", error);
+      res.status(500).json({ message: "Failed to update payment" });
     }
   });
 
