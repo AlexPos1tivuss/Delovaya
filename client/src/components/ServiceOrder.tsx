@@ -17,15 +17,16 @@ interface ServiceOrderProps {
   selectedService?: string;
 }
 
-export default function ServiceOrder({ onClose }: ServiceOrderProps) {
-  const [selectedService, setSelectedService] = useState<string | null>(null);
+export default function ServiceOrder({ onClose, selectedService: preSelectedService }: ServiceOrderProps) {
+  const [currentStep, setCurrentStep] = useState(preSelectedService ? 2 : 1);
+  const [selectedService, setSelectedService] = useState<string>(preSelectedService || "");
   const [formData, setFormData] = useState({
     organizationName: "",
     unp: "",
     contactPerson: "",
     phone: "",
     address: "",
-    serviceType: "",
+    serviceType: preSelectedService || "",
     details: {} as Record<string, any>,
   });
 

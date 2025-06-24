@@ -315,6 +315,14 @@ export class DatabaseStorage implements IStorage {
       openTickets: ticketCount.count,
     };
   }
+
+  async getAllOrders(): Promise<Order[]> {
+    return await db.select().from(orders).orderBy(desc(orders.createdAt));
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -158,7 +158,10 @@ export default function ServicesPage() {
                     
                     <Button 
                       className="w-full"
-                      onClick={handleOrderService}
+                      onClick={() => {
+                        setSelectedServiceForOrder(service.id);
+                        setShowServiceOrder(true);
+                      }}
                     >
                       Заказать услугу
                       <ArrowRight className="w-4 h-4 ml-2" />

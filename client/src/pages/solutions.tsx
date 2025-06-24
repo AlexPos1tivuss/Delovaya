@@ -4,10 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { 
-  Building2, 
-  ShoppingCart, 
-  Pizza, 
-  Banknote,
   CheckCircle,
   ArrowRight,
   Users,
@@ -16,6 +12,10 @@ import {
 } from "lucide-react";
 import ServiceOrder from "@/components/ServiceOrder";
 import { useAuth } from "@/hooks/useAuth";
+import eurooptLogo from "@assets/e1a98cd39a7902b93fa69f5b63dc3a85_1750779255477.png";
+import pizzaTempoLogo from "@assets/xFdph2nevJZ0oOvhUwK2_1750779274410.png";
+import priorbankLogo from "@assets/prior_1750779295008.png";
+import gippoLogo from "@assets/gippo-logo_1750779300155.png";
 
 export default function SolutionsPage() {
   const [showServiceOrder, setShowServiceOrder] = useState(false);
@@ -26,7 +26,7 @@ export default function SolutionsPage() {
       id: "euroopt",
       client: "Евроопт",
       type: "Сеть продуктовых магазинов",
-      icon: ShoppingCart,
+      logo: eurooptLogo,
       description: "Комплексное IT-решение для крупнейшей розничной сети Беларуси",
       challenge: "Объединение 700+ магазинов в единую сеть с централизованным управлением",
       solution: [
@@ -48,7 +48,8 @@ export default function SolutionsPage() {
       id: "pizza_tempo",
       client: "Пицца Темпо",
       type: "Сеть ресторанов",
-      icon: Pizza,
+      logo: pizzaTempoLogo,
+      logo: pizzaTempoLogo,
       description: "Цифровизация сети пиццерий с системой онлайн-заказов",
       challenge: "Необходимость быстрой и стабильной связи для обработки онлайн-заказов",
       solution: [
@@ -70,7 +71,7 @@ export default function SolutionsPage() {
       id: "priorbank",
       client: "Приорбанк",
       type: "Банковская сфера",
-      icon: Banknote,
+      logo: priorbankLogo,
       description: "Критически важная IT-инфраструктура для банковских операций",
       challenge: "Максимальная надежность и безопасность банковских операций",
       solution: [
@@ -92,7 +93,7 @@ export default function SolutionsPage() {
       id: "hippo",
       client: "Гиппо",
       type: "Сеть гипермаркетов",
-      icon: Building2,
+      logo: gippoLogo,
       description: "Масштабируемое решение для сети крупных торговых центров",
       challenge: "Обеспечение стабильной работы касс и систем управления в крупных ТЦ",
       solution: [
