@@ -124,11 +124,11 @@ export const trafficStats = pgTable("traffic_stats", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Electronic certificates
+// Network certificates/equipment
 export const certificates = pgTable("certificates", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
-  certificateType: varchar("certificate_type", { length: 50 }).notNull(), // trades, reporting, gis_housing
+  certificateType: varchar("certificate_type", { length: 50 }).notNull(), // ssl, firewall, network_security
   serialNumber: varchar("serial_number", { length: 100 }).notNull().unique(),
   status: varchar("status", { length: 20 }).default("active"), // active, revoked, expired
   issuedAt: timestamp("issued_at").defaultNow(),

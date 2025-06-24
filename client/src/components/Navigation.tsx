@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Network, Menu, X } from "lucide-react";
+import { Network, Menu, X, User, LogOut } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useAuth } from "@/hooks/useAuth";
 
 interface NavigationProps {
-  user?: any;
-  onLogin?: () => void;
-  onLogout?: () => void;
   onPersonalCabinet?: () => void;
 }
 
-export default function Navigation({ user, onLogin, onLogout, onPersonalCabinet }: NavigationProps) {
+export default function Navigation({ onPersonalCabinet }: NavigationProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [location] = useLocation();
+  const { user, isAuthenticated, isLoading } = useAuth();
 
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
@@ -60,41 +59,42 @@ export default function Navigation({ user, onLogin, onLogout, onPersonalCabinet 
           </div>
           
           <div className="hidden md:flex items-center space-x-4">
-            {user ? (
+            {!isLoading && (
               <>
-                <span className="text-sm text-gray-600">
-                  {user.firstName} {user.lastName}
-                </span>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={onPersonalCabinet}
-                >
-                  Личный кабинет
-                </Button>
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={onLogout}
-                >
-                  Выйти
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button 
-                  variant="ghost" 
-                  size="sm"
-                  onClick={onLogin}
-                >
-                  Войти
-                </Button>
-                <Button 
-                  size="sm"
-                  onClick={onLogin}
-                >
-                  Личный кабинет
-                </Button>
+                {isAuthenticated ? (
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-2 text-sm text-gray-600">
+                      <User className="w-4 h-4" />
+                      <span>{user?.email || 'Пользователь'}</span>
+                    </div>
+                    {location !== "/" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => window.location.href = "/"}
+                      >
+                        Личный кабинет
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => window.location.href = "/api/logout"}
+                      className="text-gray-600 hover:text-primary"
+                    >
+                      <LogOut className="w-4 h-4 mr-1" />
+                      Выйти
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => window.location.href = "/api/login"}
+                    className="bg-primary hover:bg-primary/90"
+                  >
+                    Войти
+                  </Button>
+                )}
               </>
             )}
           </div>
@@ -128,21 +128,23 @@ export default function Navigation({ user, onLogin, onLogout, onPersonalCabinet 
               О компании
             </Link>
             <div className="px-3 py-2 space-y-2">
-              {user ? (
+              {isAuthenticated ? (
                 <>
+                  {location !== "/" && (
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="w-full"
+                      onClick={() => window.location.href = "/"}
+                    >
+                      Личный кабинет
+                    </Button>
+                  )}
                   <Button 
                     variant="outline" 
                     size="sm" 
                     className="w-full"
-                    onClick={onPersonalCabinet}
-                  >
-                    Личный кабинет
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="w-full"
-                    onClick={onLogout}
+                    onClick={() => window.location.href = "/api/logout"}
                   >
                     Выйти
                   </Button>
@@ -150,19 +152,11 @@ export default function Navigation({ user, onLogin, onLogout, onPersonalCabinet 
               ) : (
                 <>
                   <Button 
-                    variant="ghost" 
                     size="sm" 
                     className="w-full"
-                    onClick={onLogin}
+                    onClick={() => window.location.href = "/api/login"}
                   >
                     Войти
-                  </Button>
-                  <Button 
-                    size="sm" 
-                    className="w-full"
-                    onClick={onLogin}
-                  >
-                    Личный кабинет
                   </Button>
                 </>
               )}
