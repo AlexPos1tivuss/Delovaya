@@ -43,6 +43,25 @@ export default function PersonalCabinetPage() {
   const [supportMessage, setSupportMessage] = useState("");
   const [currentBalance, setCurrentBalance] = useState(1250.00);
   const [adminResponses, setAdminResponses] = useState<{[key: number]: string}>({});
+
+  // Load user balance
+  useEffect(() => {
+    const loadBalance = async () => {
+      if (user?.id) {
+        try {
+          const response = await fetch(`/api/user-balance/${user.id}`);
+          if (response.ok) {
+            const data = await response.json();
+            setCurrentBalance(data.balance || 0);
+          }
+        } catch (error) {
+          console.error('Error loading balance:', error);
+        }
+      }
+    };
+    
+    loadBalance();
+  }, [user]);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -240,7 +259,7 @@ export default function PersonalCabinetPage() {
               <Wallet className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">1,250₽</div>
+              <div className="text-2xl font-bold">{currentBalance.toFixed(2)} BYN</div>
               <p className="text-xs text-muted-foreground">текущий баланс</p>
             </CardContent>
           </Card>

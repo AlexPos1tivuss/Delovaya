@@ -438,7 +438,7 @@ export class DatabaseStorage implements IStorage {
     })
     .from(ticketMessages)
     .innerJoin(supportTickets, eq(ticketMessages.ticketId, supportTickets.id))
-    .where(sql`${ticketMessages.ticketId} IN (${ticketIds.join(',')}) AND ${ticketMessages.message} IS NOT NULL`);
+    .where(inArray(ticketMessages.ticketId, ticketIds));
     
     return messages;
   }
