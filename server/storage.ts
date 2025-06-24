@@ -93,6 +93,62 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
+  async createUser(userData: any): Promise<User> {
+    // Check if user already exists
+    const existingUser = await db.select().from(users).where(eq(users.email, userData.email));
+    if (existingUser.length > 0) {
+      throw new Error("Пользователь с таким email уже существует");
+    }
+
+    const userId = Date.now().toString();
+    const [user] = await db
+      .insert(users)
+      .values({
+        id: userId,
+        email: userData.email,
+        password: userData.password,
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        organizationName: userData.organizationName,
+        organizationType: userData.organizationType,
+        unp: userData.unp,
+        address: userData.address,
+        contactPerson: userData.contactPerson,
+        phone: userData.phone,
+      })
+      .returning();
+    
+    return user;
+  }
+
+  async authenticateUser(email: string, password: string): Promise<User | null> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    if (user && user.password === password) {
+      return user;
+    }
+    return null;
+  }
+
+  async initializeAdmin(): Promise<void> {
+    try {
+      const existingAdmin = await db.select().from(users).where(eq(users.email, "admin@admin.by"));
+      if (existingAdmin.length === 0) {
+        await db.insert(users).values({
+          id: "admin",
+          email: "admin@admin.by",
+          password: "admin",
+          firstName: "Admin",
+          lastName: "User",
+          organizationName: "Деловая сеть",
+          organizationType: "ОАО",
+        });
+        console.log("Admin user initialized");
+      }
+    } catch (error) {
+      console.error("Error initializing admin:", error);
+    }
+  }
+
   async upsertUser(userData: UpsertUser): Promise<User> {
     // Check if admin user
     if (userData.email === "admin@admin.com") {

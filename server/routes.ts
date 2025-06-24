@@ -10,20 +10,66 @@ import {
 } from "@shared/schema";
 import { z } from "zod";
 
+// Simple authentication middleware
+function requireAuth(req: any, res: any, next: any) {
+  const user = req.session?.user;
+  if (!user) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+  req.user = user;
+  next();
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
-  await setupAuth(app);
+  // Initialize admin user
+  await storage.initializeAdmin();
 
   // Auth routes
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.post('/api/auth/login', async (req, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
+      const { email, password } = req.body;
+      const user = await storage.authenticateUser(email, password);
+      
+      if (user) {
+        req.session.user = user;
+        res.json(user);
+      } else {
+        res.status(401).json({ message: "Invalid credentials" });
+      }
     } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Login failed" });
     }
+  });
+
+  app.post('/api/auth/register', async (req, res) => {
+    try {
+      const userData = req.body;
+      const user = await storage.createUser(userData);
+      req.session.user = user;
+      res.json(user);
+    } catch (error: any) {
+      console.error("Registration error:", error);
+      res.status(400).json({ message: error.message || "Registration failed" });
+    }
+  });
+
+  app.get('/api/auth/user', (req, res) => {
+    const user = req.session?.user;
+    if (user) {
+      res.json(user);
+    } else {
+      res.status(401).json({ message: "Unauthorized" });
+    }
+  });
+
+  app.post('/api/auth/logout', (req, res) => {
+    req.session.destroy((err: any) => {
+      if (err) {
+        return res.status(500).json({ message: "Logout failed" });
+      }
+      res.json({ message: "Logged out" });
+    });
   });
 
   // Services routes
