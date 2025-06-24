@@ -19,12 +19,17 @@ import {
   Check,
   Plus,
   MessageSquare,
-  Send
+  Send,
+  Users
 } from "lucide-react";
 import TrafficChart from "./TrafficChart";
 import CertificatePurchase from "./CertificatePurchase";
 import DocumentsModal from "./DocumentsModal";
 import BillingModal from "./BillingModal";
+import KnowledgeBase from "./KnowledgeBase";
+import AdminPanel from "./AdminPanel";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function PersonalCabinetPage() {
   const [activeSection, setActiveSection] = useState("dashboard");
@@ -70,7 +75,21 @@ export default function PersonalCabinetPage() {
     queryKey: ["/api/traffic-stats"],
   });
 
-  const menuItems = [
+  const { data: allUsers } = useQuery({
+    queryKey: ["/api/admin/users"],
+    enabled: user?.isAdmin,
+  });
+
+  const { data: allTickets } = useQuery({
+    queryKey: ["/api/admin/support-tickets"],
+    enabled: user?.isAdmin,
+  });
+
+  const menuItems = user?.isAdmin ? [
+    { id: "orders", label: "Заказы", icon: ShoppingCart },
+    { id: "users", label: "Пользователи", icon: Users },
+    { id: "messages", label: "Сообщения", icon: MessageSquare },
+  ] : [
     { id: "dashboard", label: "Панель управления", icon: LayoutDashboard },
     { id: "services", label: "Мои услуги", icon: Activity },
     { id: "orders", label: "Заказы", icon: ShoppingCart },
@@ -400,103 +419,242 @@ export default function PersonalCabinetPage() {
 
       case "support":
         return (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <Headphones className="mr-2 h-5 w-5" />
-                  Поддержка
-                </div>
-                <Button onClick={() => setShowSupportForm(true)}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  Новое обращение
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {supportTickets && supportTickets.length > 0 ? (
-                  supportTickets.map((ticket: any) => (
-                    <div key={ticket.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <h4 className="font-medium">{ticket.subject}</h4>
-                          <p className="text-sm text-gray-600">#{ticket.ticketNumber}</p>
-                        </div>
-                        <span className={`px-2 py-1 rounded text-xs ${
-                          ticket.status === 'open' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
-                        }`}>
-                          {ticket.status === 'open' ? 'Открыт' : 'Закрыт'}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-700 mb-2">{ticket.description}</p>
-                      <p className="text-xs text-gray-500">
-                        {new Date(ticket.createdAt).toLocaleDateString()}
-                      </p>
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-secondary mb-6">Техническая поддержка</h2>
+            
+            {/* FAQ Section */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Часто задаваемые вопросы</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {[
+                    {
+                      question: "Как проверить скорость интернета?",
+                      answer: "Используйте встроенный тест скорости в личном кабинете или внешние сервисы типа speedtest.net. Для точных результатов подключайтесь через кабель, закройте другие программы."
+                    },
+                    {
+                      question: "Что делать при отключении интернета?",
+                      answer: "Проверьте подключение кабелей, перезагрузите роутер. Если проблема не решена, обратитесь в техподдержку по телефону +375 17 203-01-01."
+                    },
+                    {
+                      question: "Как изменить тарифный план?",
+                      answer: "Смена тарифа доступна в разделе 'Мои услуги'. Выберите новый тариф и подтвердите изменения. Смена происходит с начала следующего месяца."
+                    },
+                    {
+                      question: "Как пополнить баланс?",
+                      answer: "Пополнение доступно в разделе 'Биллинг'. Можно использовать банковскую карту или ЕРИП. Средства зачисляются моментально."
+                    }
+                  ].map((faq, index) => (
+                    <div key={index} className="border-b border-gray-200 pb-4">
+                      <h4 className="font-medium text-secondary mb-2">{faq.question}</h4>
+                      <p className="text-gray-600 text-sm">{faq.answer}</p>
                     </div>
-                  ))
-                ) : (
-                  <div className="text-center py-8">
-                    <Headphones className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                    <h3 className="text-lg font-medium mb-2">Нет активных обращений</h3>
-                    <p className="text-gray-600 mb-4">
-                      Создайте новое обращение для получения помощи
-                    </p>
-                    <div className="space-y-2">
-                      <Button onClick={() => setShowKnowledgeBase(true)}>
-                        База знаний
-                      </Button>
-                      <p className="text-sm text-gray-500">
-                        Телефон: +375 17 203-01-01<br />
-                        Email: support@delovaya-set.by
-                      </p>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Contact Form */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Задать вопрос</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="subject">Тема обращения</Label>
+                    <Input
+                      id="subject"
+                      value={supportSubject}
+                      onChange={(e) => setSupportSubject(e.target.value)}
+                      placeholder="Кратко опишите проблему"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="message">Описание проблемы</Label>
+                    <textarea
+                      id="message"
+                      value={supportMessage}
+                      onChange={(e) => setSupportMessage(e.target.value)}
+                      placeholder="Подробно опишите вашу проблему или вопрос"
+                      className="w-full h-32 p-3 border rounded-lg resize-none"
+                    />
+                  </div>
+                  <Button
+                    onClick={() => {
+                      if (supportSubject.trim() && supportMessage.trim()) {
+                        createTicketMutation.mutate({
+                          subject: supportSubject,
+                          description: supportMessage,
+                          priority: "medium"
+                        });
+                      }
+                    }}
+                    disabled={!supportSubject.trim() || !supportMessage.trim() || createTicketMutation.isPending}
+                    className="w-full"
+                  >
+                    <Send className="w-4 h-4 mr-2" />
+                    {createTicketMutation.isPending ? "Отправка..." : "Отправить обращение"}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Contact Info */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Контактная информация</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="font-medium">Телефон технической поддержки</p>
+                        <p className="text-primary">+375 17 203-01-01</p>
+                      </div>
+                      <div>
+                        <p className="font-medium">Email</p>
+                        <p className="text-primary">support@delovaya-set.by</p>
+                      </div>
                     </div>
                   </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+                  <div>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="font-medium">Адрес</p>
+                        <div className="text-gray-600">
+                          <p>220004, Республика Беларусь</p>
+                          <p>г. Минск, ул. К. Цеткин, 51, 6 этаж</p>
+                          <p>ст. метро Фрунзенская</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         );
 
+      case "users":
+        if (user?.isAdmin) {
+          return (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-secondary mb-6">Управление пользователями</h2>
+              <Card>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Имя</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Организация</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Телефон</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Дата регистрации</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200">
+                        {allUsers && allUsers.length > 0 ? (
+                          allUsers.map((userData: any) => (
+                            <tr key={userData.id}>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{userData.email}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                {userData.firstName} {userData.lastName}
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{userData.organizationName}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{userData.phone}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                {new Date(userData.createdAt).toLocaleDateString()}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={5} className="px-6 py-4 text-center text-gray-500">
+                              Нет пользователей
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          );
+        }
+        break;
+
       case "messages":
-        return (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center">
-                <MessageSquare className="mr-2 h-5 w-5" />
-                Ответы поддержки
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+        if (user?.isAdmin) {
+          return (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-secondary mb-6">Обращения в поддержку</h2>
               <div className="space-y-4">
-                {ticketMessages && ticketMessages.length > 0 ? (
-                  ticketMessages.map((message: any) => (
-                    <div key={message.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
-                        <div>
-                          <h4 className="font-medium">Ответ на тикет #{message.ticketNumber}</h4>
-                          <p className="text-sm text-gray-600">От: Служба поддержки</p>
-                        </div>
-                        <span className="text-xs text-gray-500">
-                          {new Date(message.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-700">{message.message}</p>
-                    </div>
+                {allTickets && allTickets.length > 0 ? (
+                  allTickets.map((ticket: any) => (
+                    <AdminTicketCard 
+                      key={ticket.id} 
+                      ticket={ticket} 
+                      onRespond={respondToTicketMutation.mutate}
+                    />
                   ))
                 ) : (
-                  <div className="text-center py-8">
-                    <MessageSquare className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                    <h3 className="text-lg font-medium mb-2">Нет сообщений</h3>
-                    <p className="text-gray-600">
-                      Ответы службы поддержки будут отображаться здесь
-                    </p>
-                  </div>
+                  <Card>
+                    <CardContent className="text-center py-8">
+                      <MessageSquare className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                      <h3 className="text-lg font-medium mb-2">Нет обращений</h3>
+                      <p className="text-gray-600">Новые обращения в поддержку появятся здесь</p>
+                    </CardContent>
+                  </Card>
                 )}
               </div>
-            </CardContent>
-          </Card>
-        );
+            </div>
+          );
+        } else {
+          return (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center">
+                  <MessageSquare className="mr-2 h-5 w-5" />
+                  Ответы поддержки
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {ticketMessages && ticketMessages.length > 0 ? (
+                    ticketMessages.map((message: any) => (
+                      <div key={message.id} className="border rounded-lg p-4">
+                        <div className="flex justify-between items-start mb-2">
+                          <div>
+                            <h4 className="font-medium">Ответ на тикет #{message.ticketNumber}</h4>
+                            <p className="text-sm text-gray-600">От: Служба поддержки</p>
+                          </div>
+                          <span className="text-xs text-gray-500">
+                            {new Date(message.createdAt).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-700">{message.message}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-8">
+                      <MessageSquare className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+                      <h3 className="text-lg font-medium mb-2">Нет сообщений</h3>
+                      <p className="text-gray-600">
+                        Ответы службы поддержки будут отображаться здесь
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        }
 
       case "billing":
         return (
@@ -741,55 +899,20 @@ export default function PersonalCabinetPage() {
           />
         )}
 
-        {/* Support Form Modal */}
-        {showSupportForm && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-              <h3 className="font-bold text-lg mb-4">Новое обращение в поддержку</h3>
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="subject">Тема</Label>
-                  <Input
-                    id="subject"
-                    value={supportSubject}
-                    onChange={(e) => setSupportSubject(e.target.value)}
-                    placeholder="Опишите проблему кратко"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="message">Сообщение</Label>
-                  <textarea
-                    id="message"
-                    value={supportMessage}
-                    onChange={(e) => setSupportMessage(e.target.value)}
-                    placeholder="Подробно опишите вашу проблему или вопрос"
-                    className="w-full h-32 p-3 border rounded-lg"
-                  />
-                </div>
-              </div>
-              <div className="flex space-x-2 mt-6">
-                <Button
-                  onClick={() => {
-                    if (supportSubject.trim() && supportMessage.trim()) {
-                      createTicketMutation.mutate({
-                        subject: supportSubject,
-                        description: supportMessage,
-                        priority: "medium"
-                      });
-                    }
-                  }}
-                  disabled={!supportSubject.trim() || !supportMessage.trim() || createTicketMutation.isPending}
-                >
-                  <Send className="w-4 h-4 mr-2" />
-                  {createTicketMutation.isPending ? "Отправка..." : "Отправить"}
-                </Button>
-                <Button variant="outline" onClick={() => setShowSupportForm(false)}>
-                  Отмена
-                </Button>
-              </div>
-            </div>
-          </div>
+        {showKnowledgeBase && (
+          <KnowledgeBase onClose={() => setShowKnowledgeBase(false)} />
         )}
+
+        {/* Keyboard shortcut for admin access */}
+        <div
+          className="fixed inset-0 pointer-events-none"
+          onKeyDown={(e) => {
+            if (e.ctrlKey && e.shiftKey && e.key === 'A' && user?.email === "admin@admin.by") {
+              setShowAdminPanel(true);
+            }
+          }}
+          tabIndex={-1}
+        />
       </div>
     </div>
   );

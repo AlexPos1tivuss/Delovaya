@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-import { CreditCard, Building2, X, Wallet, QrCode, CheckCircle } from "lucide-react";
+import { CreditCard, Building2, X, Wallet, QrCode, CheckCircle, Smartphone } from "lucide-react";
 
 interface BillingModalProps {
   onClose: () => void;
