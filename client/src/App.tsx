@@ -11,6 +11,7 @@ import SolutionsPage from "@/pages/solutions";
 import SupportPage from "@/pages/support";
 import AboutPage from "@/pages/about";
 import NotFound from "@/pages/not-found";
+import PaymentSuccess from "@/pages/payment-success";
 
 function Router() {
   const { isAuthenticated, isLoading } = useCustomAuth();
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/solutions" component={SolutionsPage} />
       <Route path="/support" component={SupportPage} />
       <Route path="/about" component={AboutPage} />
+      <Route path="/payment-success" component={PaymentSuccess} />
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
       ) : (

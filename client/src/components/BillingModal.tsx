@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { CreditCard, Building2, X, Wallet, QrCode, CheckCircle, Smartphone } from "lucide-react";
+import QRCode from 'qrcode';
 
 interface BillingModalProps {
   onClose: () => void;
@@ -33,6 +34,9 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
   });
   const [showQR, setShowQR] = useState(false);
   const [qrScanned, setQrScanned] = useState(false);
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState("");
+  const [paymentUrl, setPaymentUrl] = useState("");
+  const [paymentId, setPaymentId] = useState("");
   const { toast } = useToast();
 
   const paymentMutation = useMutation({
