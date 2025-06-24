@@ -160,10 +160,11 @@ export default function OrderTracking({ onClose }: OrderTrackingProps) {
                       <div>
                         <CardTitle className="text-lg">Заявка {orderData.orderNumber}</CardTitle>
                         <p className="text-gray-600 mt-1">
-                          {orderData.serviceType === 'internet' ? 'Подключение интернета' :
-                           orderData.serviceType === 'signature' ? 'Электронная подпись' :
-                           orderData.serviceType === 'telephony' ? 'IP-телефония' :
-                           orderData.serviceType === 'network' ? 'Корпоративная сеть' :
+                          {orderData.serviceType === 'network_security' ? 'Защита сетевого периметра' :
+                           orderData.serviceType === 'home_internet' ? 'Интернет в частный дом' :
+                           orderData.serviceType === 'business_internet' ? 'Интернет для бизнеса' :
+                           orderData.serviceType === 'student_internet' ? 'Интернет для студентов' :
+                           orderData.serviceType === 'guest_wifi' ? 'Гостевой Wi-Fi' :
                            orderData.serviceType}
                         </p>
                       </div>

@@ -203,33 +203,7 @@ export default function ServiceOrder({ onClose }: ServiceOrderProps) {
           </div>
         );
 
-      case "telephony":
-        return (
-          <div className="grid md:grid-cols-2 gap-6">
-            <div>
-              <Label htmlFor="extensions">Количество номеров</Label>
-              <Input
-                id="extensions"
-                type="number"
-                placeholder="10"
-                onChange={(e) => handleDetailChange("extensions", e.target.value)}
-              />
-            </div>
-            <div>
-              <Label htmlFor="features">Дополнительные функции</Label>
-              <Select onValueChange={(value) => handleDetailChange("features", value)}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Выберите функции" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="basic">Базовый набор</SelectItem>
-                  <SelectItem value="advanced">Расширенный</SelectItem>
-                  <SelectItem value="premium">Премиум</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        );
+
 
       default:
         return null;
