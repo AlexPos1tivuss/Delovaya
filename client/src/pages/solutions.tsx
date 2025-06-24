@@ -49,7 +49,6 @@ export default function SolutionsPage() {
       client: "Пицца Темпо",
       type: "Сеть ресторанов",
       logo: pizzaTempoLogo,
-      logo: pizzaTempoLogo,
       description: "Цифровизация сети пиццерий с системой онлайн-заказов",
       challenge: "Необходимость быстрой и стабильной связи для обработки онлайн-заказов",
       solution: [
@@ -144,7 +143,6 @@ export default function SolutionsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="space-y-12">
             {solutions.map((solution, index) => {
-              const Icon = solution.icon;
               return (
                 <Card 
                   key={solution.id} 
