@@ -136,3 +136,10 @@ Changelog:
   - Improved billing system with card validation and QR code ERIP payments
   - Added QR code scanning simulation for automatic balance replenishment
   - Fixed solutions page to display real client logos properly
+- June 24, 2025. Enhanced authentication and document system:
+  - Fixed AuthProvider context issues and completed authentication system replacement
+  - Created comprehensive Privacy Policy and Terms of Use texts for 2025 in Belarusian legal context
+  - Removed document view buttons - all documents now display directly in tabs
+  - Enhanced billing system with full card data validation (Luhn algorithm, expiry, CVV)
+  - Added QR code generation and scanning simulation for ERIP payments
+  - QR codes automatically trigger balance replenishment when "scanned" (8-second simulation)
