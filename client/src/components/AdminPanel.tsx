@@ -183,6 +183,125 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
           </div>
         );
 
+      case "orders":
+        return (
+          <div>
+            <h3 className="text-2xl font-bold text-secondary mb-6">Управление заказами</h3>
+            <div className="space-y-4">
+              {orders?.map((order: any) => (
+                <Card key={order.id}>
+                  <CardContent className="p-6">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-4 mb-2">
+                          <h4 className="font-semibold">Заказ #{order.orderNumber}</h4>
+                          <span className={`px-2 py-1 rounded-full text-xs ${
+                            order.status === 'completed' ? 'bg-green-100 text-green-800' :
+                            order.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                            order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-red-100 text-red-800'
+                          }`}>
+                            {order.status}
+                          </span>
+                        </div>
+                        <p className="text-sm text-gray-600">{order.serviceType}</p>
+                        <p className="text-sm text-gray-600">{order.organizationName}</p>
+                        <p className="text-xs text-gray-500 mt-2">
+                          {new Date(order.createdAt).toLocaleDateString('ru-RU')}
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setEditingOrder(order)}
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            {editingOrder && (
+              <Card className="mt-6">
+                <CardHeader>
+                  <CardTitle>Редактировать заказ #{editingOrder.orderNumber}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    const formData = new FormData(e.currentTarget);
+                    updateOrderMutation.mutate({
+                      orderId: editingOrder.id,
+                      status: formData.get('status') as string,
+                      comment: formData.get('comment') as string
+                    });
+                  }} className="space-y-4">
+                    <div>
+                      <Label htmlFor="status">Статус</Label>
+                      <Select name="status" defaultValue={editingOrder.status}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Ожидает</SelectItem>
+                          <SelectItem value="in_progress">В работе</SelectItem>
+                          <SelectItem value="completed">Завершен</SelectItem>
+                          <SelectItem value="cancelled">Отменен</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="comment">Комментарий</Label>
+                      <Input name="comment" placeholder="Добавить комментарий..." />
+                    </div>
+                    <div className="flex gap-2">
+                      <Button type="submit" disabled={updateOrderMutation.isPending}>
+                        {updateOrderMutation.isPending ? "Сохранение..." : "Сохранить"}
+                      </Button>
+                      <Button type="button" variant="outline" onClick={() => setEditingOrder(null)}>
+                        Отмена
+                      </Button>
+                    </div>
+                  </form>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        );
+
+      case "clients":
+        return (
+          <div>
+            <h3 className="text-2xl font-bold text-secondary mb-6">Управление клиентами</h3>
+            <div className="space-y-4">
+              {users?.map((user: any) => (
+                <Card key={user.id}>
+                  <CardContent className="p-6">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h4 className="font-semibold">{user.firstName} {user.lastName}</h4>
+                        <p className="text-sm text-gray-600">{user.email}</p>
+                        <p className="text-xs text-gray-500 mt-2">
+                          Регистрация: {new Date(user.createdAt).toLocaleDateString('ru-RU')}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <span className="px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                          Активный
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        );
+
       case "support":
         return (
           <div>
@@ -193,7 +312,7 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                   <CardContent className="p-6">
                     <div className="flex justify-between items-start">
                       <div>
-                        <h4 className="font-semibold">Тикет {ticket.ticketNumber}</h4>
+                        <h4 className="font-semibold">Тикет #{ticket.id}</h4>
                         <p className="text-sm text-gray-600 mt-1">{ticket.subject}</p>
                         <p className="text-xs text-gray-500 mt-2">
                           {new Date(ticket.createdAt).toLocaleDateString('ru-RU')}

@@ -78,6 +78,10 @@ export interface IStorage {
     revenue: string;
     openTickets: number;
   }>;
+  
+  // Admin operations
+  getAllOrders(): Promise<Order[]>;
+  getAllUsers(): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {

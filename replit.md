@@ -120,3 +120,12 @@ Changelog:
   - Updated navigation with proper routing using Wouter
   - Enhanced landing page with prominent Personal Cabinet button
   - Added scroll animations and improved visual appeal
+- June 24, 2025. Major feature implementation:
+  - Updated company contact information: 220004, Республика Беларусь, г. Минск, ул. К. Цеткин, 51, 6 этаж, ст. метро Фрунзенская, +375 17 203-01-01
+  - Implemented certificate purchase system with 5 types of network security certificates
+  - Added comprehensive document management with detailed corporate policies (Privacy Policy, Cookie Policy, Licenses)
+  - Integrated billing system with ERIP and card payment options
+  - Removed Settings section from personal cabinet
+  - Built full admin panel with login system (admin/123) accessible via Ctrl+Shift+A
+  - Enhanced support system with FAQ and contact form functionality
+  - Removed all electronic signature references per requirements

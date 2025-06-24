@@ -533,26 +533,36 @@ export default function PersonalCabinetPage() {
                 <CardTitle>Обратиться в поддержку</CardTitle>
               </CardHeader>
               <CardContent>
-                <form className="space-y-4">
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  const formData = new FormData(e.currentTarget);
+                  // Submit support request
+                  console.log('Support request:', {
+                    subject: formData.get('subject'),
+                    message: formData.get('message')
+                  });
+                }} className="space-y-4">
                   <div>
                     <label className="block text-sm font-medium mb-2">Тема обращения</label>
-                    <select className="w-full p-3 border border-gray-300 rounded-lg">
-                      <option>Техническая проблема</option>
-                      <option>Вопрос по тарифам</option>
-                      <option>Смена тарифного плана</option>
-                      <option>Проблемы с оплатой</option>
-                      <option>Другое</option>
+                    <select name="subject" className="w-full p-3 border border-gray-300 rounded-lg">
+                      <option value="technical">Техническая проблема</option>
+                      <option value="billing">Вопрос по тарифам</option>
+                      <option value="plan_change">Смена тарифного плана</option>
+                      <option value="payment">Проблемы с оплатой</option>
+                      <option value="other">Другое</option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2">Сообщение</label>
                     <textarea 
+                      name="message"
                       rows={4} 
                       className="w-full p-3 border border-gray-300 rounded-lg"
                       placeholder="Опишите вашу проблему или вопрос..."
+                      required
                     ></textarea>
                   </div>
-                  <Button className="w-full">
+                  <Button type="submit" className="w-full">
                     Отправить обращение
                   </Button>
                 </form>
