@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Network, Menu, X, User, LogOut } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@/hooks/useAuth";
+import { useCustomAuth } from "@/hooks/useCustomAuth";
+import CustomAuth from "./CustomAuth";
 
 interface NavigationProps {
   onPersonalCabinet?: () => void;
@@ -10,8 +11,9 @@ interface NavigationProps {
 
 export default function Navigation({ onPersonalCabinet }: NavigationProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showAuth, setShowAuth] = useState(false);
   const [location] = useLocation();
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useCustomAuth();
 
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
@@ -79,7 +81,10 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => window.location.href = "/api/logout"}
+                      onClick={() => {
+                        localStorage.removeItem("user");
+                        window.location.reload();
+                      }}
                       className="text-gray-600 hover:text-primary"
                     >
                       <LogOut className="w-4 h-4 mr-1" />
@@ -89,7 +94,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                 ) : (
                   <Button
                     size="sm"
-                    onClick={() => window.location.href = "/api/login"}
+                    onClick={() => setShowAuth(true)}
                     className="bg-primary hover:bg-primary/90"
                   >
                     Войти
@@ -144,7 +149,10 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                     variant="outline" 
                     size="sm" 
                     className="w-full"
-                    onClick={() => window.location.href = "/api/logout"}
+                    onClick={() => {
+                      localStorage.removeItem("user");
+                      window.location.reload();
+                    }}
                   >
                     Выйти
                   </Button>
@@ -154,7 +162,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                   <Button 
                     size="sm" 
                     className="w-full"
-                    onClick={() => window.location.href = "/api/login"}
+                    onClick={() => setShowAuth(true)}
                   >
                     Войти
                   </Button>
@@ -165,7 +173,10 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
         </div>
       )}
       
-
+      {/* Auth Modal */}
+      {showAuth && (
+        <CustomAuth onClose={() => setShowAuth(false)} />
+      )}
     </nav>
   );
 }

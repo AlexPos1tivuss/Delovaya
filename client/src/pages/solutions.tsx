@@ -11,7 +11,7 @@ import {
   Shield
 } from "lucide-react";
 import ServiceOrder from "@/components/ServiceOrder";
-import { useAuth } from "@/hooks/useAuth";
+import { useCustomAuth } from "@/hooks/useCustomAuth";
 import eurooptLogo from "@assets/e1a98cd39a7902b93fa69f5b63dc3a85_1750779255477.png";
 import pizzaTempoLogo from "@assets/xFdph2nevJZ0oOvhUwK2_1750779274410.png";
 import priorbankLogo from "@assets/prior_1750779295008.png";
@@ -19,7 +19,7 @@ import gippoLogo from "@assets/gippo-logo_1750779300155.png";
 
 export default function SolutionsPage() {
   const [showServiceOrder, setShowServiceOrder] = useState(false);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useCustomAuth();
 
   const solutions = [
     {
@@ -116,7 +116,7 @@ export default function SolutionsPage() {
     if (isAuthenticated) {
       setShowServiceOrder(true);
     } else {
-      window.location.href = "/api/login";
+      alert("Пожалуйста, войдите в систему для заказа услуг");
     }
   };
 

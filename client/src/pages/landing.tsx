@@ -264,20 +264,6 @@ export default function Landing() {
             <div className="text-gray-300 mb-4 md:mb-0">
               © 2026 Деловая сеть. Все права защищены.
             </div>
-            <div className="flex space-x-6 text-sm text-gray-300">
-              <button 
-                onClick={() => setShowDocument('privacy')} 
-                className="hover:text-white cursor-pointer"
-              >
-                Политика конфиденциальности
-              </button>
-              <button 
-                onClick={() => setShowDocument('terms')} 
-                className="hover:text-white cursor-pointer"
-              >
-                Условия использования
-              </button>
-            </div>
           </div>
         </div>
       </footer>

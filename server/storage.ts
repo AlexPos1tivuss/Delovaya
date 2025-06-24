@@ -33,9 +33,11 @@ import { db } from "./db";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 
 export interface IStorage {
-  // User operations (required for Replit Auth)
+  // User operations
   getUser(id: string): Promise<User | undefined>;
-  upsertUser(user: UpsertUser): Promise<User>;
+  createUser(user: any): Promise<User>;
+  authenticateUser(email: string, password: string): Promise<User | null>;
+  initializeAdmin(): Promise<void>;
   
   // Service operations
   getServices(): Promise<Service[]>;
