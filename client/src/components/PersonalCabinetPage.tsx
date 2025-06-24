@@ -17,7 +17,9 @@ import {
   Activity,
   Ticket,
   Check,
-  Plus
+  Plus,
+  MessageSquare,
+  Send
 } from "lucide-react";
 import TrafficChart from "./TrafficChart";
 import CertificatePurchase from "./CertificatePurchase";
@@ -53,6 +55,10 @@ export default function PersonalCabinetPage() {
 
   const { data: supportTickets } = useQuery({
     queryKey: ["/api/support-tickets"],
+  });
+
+  const { data: ticketMessages } = useQuery({
+    queryKey: ["/api/support-tickets/messages"],
   });
 
   const { data: trafficStats } = useQuery({
@@ -439,11 +445,7 @@ export default function PersonalCabinetPage() {
                       </div>
                       <div>
                         <p className="font-medium">Email</p>
-                        <p className="text-primary">support@delovaya-set.by</p>
-                      </div>
-                      <div>
-                        <p className="font-medium">Режим работы</p>
-                        <p className="text-gray-600">Пн-Пт: 8:00-20:00, Сб-Вс: 9:00-17:00</p>
+                        <p className="text-primary">info@bn.byy</p>
                       </div>
                     </div>
                   </div>

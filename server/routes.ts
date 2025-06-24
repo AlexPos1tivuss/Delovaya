@@ -295,6 +295,56 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/admin/payments', requireAdmin, async (req: any, res) => {
+    try {
+      const payments = await storage.getAllPayments();
+      res.json(payments);
+    } catch (error) {
+      console.error("Error fetching payments:", error);
+      res.status(500).json({ message: "Failed to fetch payments" });
+    }
+  });
+
+  app.put('/api/admin/orders/:id/status', requireAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { status } = req.body;
+      await storage.updateOrderStatus(parseInt(id), status);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating order status:", error);
+      res.status(500).json({ message: "Failed to update order status" });
+    }
+  });
+
+  app.post('/api/admin/tickets/:id/respond', requireAdmin, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+      const { message } = req.body;
+      await storage.addTicketMessage({
+        ticketId: parseInt(id),
+        senderId: req.user.id,
+        message,
+        isFromSupport: true
+      });
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error responding to ticket:", error);
+      res.status(500).json({ message: "Failed to respond to ticket" });
+    }
+  });
+
+  app.get('/api/support-tickets/messages', requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const messages = await storage.getUserTicketMessages(userId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching ticket messages:", error);
+      res.status(500).json({ message: "Failed to fetch ticket messages" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

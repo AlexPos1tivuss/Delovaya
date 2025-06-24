@@ -26,6 +26,9 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
   const [users, setUsers] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
+  const [payments, setPayments] = useState<any[]>([]);
+  const [selectedTicket, setSelectedTicket] = useState<any>(null);
+  const [ticketResponse, setTicketResponse] = useState("");
 
   // Check if user is admin
   if (user?.email !== "admin@admin.by") {
@@ -62,6 +65,13 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
           const ticketsData = await ticketsRes.json();
           setTickets(ticketsData);
         }
+
+        // Fetch all payments
+        const paymentsRes = await fetch('/api/admin/payments');
+        if (paymentsRes.ok) {
+          const paymentsData = await paymentsRes.json();
+          setPayments(paymentsData);
+        }
       } catch (error) {
         console.error('Error fetching admin data:', error);
       }
@@ -86,11 +96,12 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
         </DialogHeader>
 
         <Tabs defaultValue="dashboard" className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             <TabsTrigger value="dashboard">Дашборд</TabsTrigger>
             <TabsTrigger value="users">Пользователи</TabsTrigger>
             <TabsTrigger value="orders">Заказы</TabsTrigger>
             <TabsTrigger value="tickets">Тикеты</TabsTrigger>
+            <TabsTrigger value="payments">Платежи</TabsTrigger>
           </TabsList>
 
           <TabsContent value="dashboard" className="mt-6">
@@ -216,13 +227,32 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <Badge 
-                          variant={order.status === "completed" ? "default" : 
-                                  order.status === "in_progress" ? "secondary" : "outline"}
+                        <select 
+                          value={order.status}
+                          onChange={async (e) => {
+                            try {
+                              await fetch(`/api/admin/orders/${order.id}/status`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ status: e.target.value })
+                              });
+                              // Refresh orders
+                              const ordersRes = await fetch('/api/admin/orders');
+                              if (ordersRes.ok) {
+                                const ordersData = await ordersRes.json();
+                                setOrders(ordersData);
+                              }
+                            } catch (error) {
+                              console.error('Error updating order status:', error);
+                            }
+                          }}
+                          className="px-2 py-1 border rounded text-sm"
                         >
-                          {order.status === "completed" ? "Выполнен" :
-                           order.status === "in_progress" ? "В работе" : "Новый"}
-                        </Badge>
+                          <option value="new">Новый</option>
+                          <option value="in_progress">В работе</option>
+                          <option value="completed">Выполнен</option>
+                          <option value="cancelled">Отменен</option>
+                        </select>
                         {order.totalAmount && (
                           <span className="font-medium">{order.totalAmount} BYN</span>
                         )}
@@ -256,6 +286,13 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => setSelectedTicket(ticket)}
+                        >
+                          Ответить
+                        </Button>
                         <Badge 
                           variant={ticket.status === "closed" ? "outline" : "destructive"}
                         >
@@ -274,7 +311,90 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
               </CardContent>
             </Card>
           </TabsContent>
+
+          <TabsContent value="payments" className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>История платежей</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {payments.map((payment) => (
+                    <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
+                      <div>
+                        <div className="font-medium">Платеж #{payment.id}</div>
+                        <div className="text-sm text-gray-600">{payment.userEmail}</div>
+                        <div className="text-sm text-gray-500">
+                          {new Date(payment.createdAt).toLocaleDateString()} в{' '}
+                          {new Date(payment.createdAt).toLocaleTimeString()}
+                        </div>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Badge variant="default">
+                          {payment.method === "card" ? "Карта" : "ЕРИП"}
+                        </Badge>
+                        <span className="font-bold text-green-600">+{payment.amount} BYN</span>
+                      </div>
+                    </div>
+                  ))}
+                  {payments.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      Платежей пока нет
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
+
+        {/* Ticket Response Modal */}
+        {selectedTicket && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+              <h3 className="font-bold text-lg mb-4">Ответ на тикет #{selectedTicket.ticketNumber}</h3>
+              <div className="mb-4">
+                <p className="text-sm text-gray-600">Тема: {selectedTicket.subject}</p>
+                <p className="text-sm text-gray-600">От: {selectedTicket.userEmail}</p>
+              </div>
+              <textarea
+                value={ticketResponse}
+                onChange={(e) => setTicketResponse(e.target.value)}
+                placeholder="Введите ответ..."
+                className="w-full h-32 p-3 border rounded-lg mb-4"
+              />
+              <div className="flex space-x-2">
+                <Button
+                  onClick={async () => {
+                    try {
+                      await fetch(`/api/admin/tickets/${selectedTicket.id}/respond`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ message: ticketResponse })
+                      });
+                      setSelectedTicket(null);
+                      setTicketResponse("");
+                      // Refresh tickets
+                      const ticketsRes = await fetch('/api/admin/support-tickets');
+                      if (ticketsRes.ok) {
+                        const ticketsData = await ticketsRes.json();
+                        setTickets(ticketsData);
+                      }
+                    } catch (error) {
+                      console.error('Error responding to ticket:', error);
+                    }
+                  }}
+                  disabled={!ticketResponse.trim()}
+                >
+                  Отправить ответ
+                </Button>
+                <Button variant="outline" onClick={() => setSelectedTicket(null)}>
+                  Отмена
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
