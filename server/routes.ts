@@ -235,7 +235,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Document routes
   app.get('/api/documents', requireAuth, async (req: any, res) => {
-    try:
+    try {
       const userId = req.user.id;
       const documents = await storage.getDocuments(userId);
       res.json(documents);
