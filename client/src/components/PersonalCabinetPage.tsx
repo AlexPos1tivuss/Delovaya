@@ -596,7 +596,12 @@ export default function PersonalCabinetPage() {
                     return (
                       <button
                         key={item.id}
-                        onClick={() => setActiveSection(item.id)}
+                        onClick={() => {
+                          if (item.id === "documents") setShowDocuments(true);
+                          else if (item.id === "billing") setBilling(true);
+                          else if (item.id === "support-tickets") setShowSupportTickets(true);
+                          else setActiveSection(item.id);
+                        }}
                         className={`w-full flex items-center px-4 py-3 text-sm font-medium rounded-none transition-colors ${
                           activeSection === item.id
                             ? "bg-primary text-white"

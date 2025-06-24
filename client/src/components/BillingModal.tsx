@@ -100,57 +100,203 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
   };
 
   const openERIP = () => {
-    // Open ERIP payment in new tab
-    const eripUrl = `https://erip.by/payment?service=delovaya-set&amount=${amount}`;
-    window.open(eripUrl, '_blank');
-    
-    toast({
-      title: "Переход к оплате",
-      description: "Откроется новая вкладка для оплаты через ЕРИП",
-    });
+    const validateCard = () => {
+      const { cardNumber, expiryDate, cvv, cardHolder } = cardData;
+      
+      // Remove spaces and validate card number (simple Luhn algorithm)
+      const cardNum = cardNumber.replace(/\s/g, '');
+      if (cardNum.length < 13 || cardNum.length > 19) {
+        return "Неверный номер карты";
+      }
+
+      // Validate expiry date
+      const [month, year] = expiryDate.split('/');
+      const currentDate = new Date();
+      const currentYear = currentDate.getFullYear() % 100;
+      const currentMonth = currentDate.getMonth() + 1;
+      
+      if (!month || !year || parseInt(month) < 1 || parseInt(month) > 12) {
+        return "Неверный месяц истечения";
+      }
+      
+      if (parseInt(year) < currentYear || (parseInt(year) === currentYear && parseInt(month) < currentMonth)) {
+        return "Карта просрочена";
+      }
+
+      // Validate CVV
+      if (cvv.length < 3 || cvv.length > 4) {
+        return "Неверный CVV код";
+      }
+
+      // Validate name
+      if (cardHolder.trim().length < 2) {
+        return "Введите имя держателя карты";
+      }
+
+      return null;
+    };
+
+    const handlePayment = () => {
+      if (!paymentMethod || !amount) {
+        toast({
+          title: "Ошибка",
+          description: "Выберите сумма и способ оплаты",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const paymentAmount = parseFloat(amount);
+      if (paymentAmount < 1 || paymentAmount > 10000) {
+        toast({
+          title: "Ошибка",
+          description: "Сумма должна быть от 1 до 10000 BYN",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (paymentMethod === "card") {
+        const cardError = validateCard();
+        if (cardError) {
+          toast({
+            title: "Ошибка данных карты",
+            description: cardError,
+            variant: "destructive",
+          });
+          return;
+        }
+      }
+
+      if (paymentMethod === "erip") {
+        setShowQR(true);
+        // Simulate QR code scan detection
+        setTimeout(() => {
+          setProcessing(true);
+          setTimeout(() => {
+            setProcessing(false);
+            setShowQR(false);
+            
+            if (onBalanceUpdate) {
+              onBalanceUpdate(paymentAmount);
+            }
+            
+            toast({
+              title: "Платеж успешен!",
+              description: `Ваш счет пополнен на ${paymentAmount.toFixed(2)} BYN`,
+            });
+            
+            onClose();
+          }, 2000);
+        }, 5000);
+        return;
+      }
+
+      setProcessing(true);
+
+      // Simulate card payment processing
+      setTimeout(() => {
+        setProcessing(false);
+        
+        if (onBalanceUpdate) {
+          onBalanceUpdate(paymentAmount);
+        }
+        
+        toast({
+          title: "Платеж успешен!",
+          description: `Ваш счет пополнен на ${paymentAmount.toFixed(2)} BYN`,
+        });
+        
+        onClose();
+      }, 2000);
+    };
   };
+
+  const formatCardNumber = (value: string) => {
+    const v = value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+    const matches = v.match(/\d{4,16}/g);
+    const match = matches && matches[0] || '';
+    const parts = [];
+    for (let i = 0, len = match.length; i < len; i += 4) {
+      parts.push(match.substring(i, i + 4));
+    }
+    if (parts.length) {
+      return parts.join(' ');
+    } else {
+      return v;
+    }
+  };
+
+  const formatExpiry = (value: string) => {
+    const v = value.replace(/\s+/g, '').replace(/[^0-9]/gi, '');
+    if (v.length >= 2) {
+      return v.substring(0, 2) + (v.length > 2 ? '/' + v.substring(2, 4) : '');
+    }
+    return v;
+  };
+
+  // QR Code component (simple placeholder)
+  const QRCodeDisplay = () => (
+    <div className="flex flex-col items-center space-y-4">
+      <div className="w-48 h-48 bg-white border-2 border-gray-300 rounded-lg flex items-center justify-center">
+        <div className="grid grid-cols-21 gap-px">
+          {Array.from({ length: 441 }, (_, i) => (
+            <div
+              key={i}
+              className={`w-1 h-1 ${Math.random() > 0.5 ? 'bg-black' : 'bg-white'}`}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="text-center">
+        <p className="font-semibold">Отсканируйте QR-код</p>
+        <p className="text-sm text-gray-600">для оплаты {amount} BYN</p>
+      </div>
+      {processing && (
+        <div className="flex items-center space-x-2 text-green-600">
+          <Clock className="w-4 h-4 animate-spin" />
+          <span>Обрабатываем платеж...</span>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-md">
         <DialogHeader className="bg-primary text-white p-6 -m-6 mb-6">
-          <div className="flex justify-between items-center">
-            <DialogTitle className="text-2xl font-bold">Пополнение баланса</DialogTitle>
-            <Button variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/20">
-              <X className="w-5 h-5" />
-            </Button>
-          </div>
+          <DialogTitle className="text-xl font-bold flex items-center">
+            <Wallet className="w-6 h-6 mr-2" />
+            Пополнение счета
+          </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Amount Input */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Сумма пополнения</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="amount">Сумма (BYN)</Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    placeholder="100.00"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    min="1"
-                    step="0.01"
-                  />
-                </div>
-                <div className="flex space-x-2">
-                  {[50, 100, 200, 500].map((preset) => (
-                    <Button
-                      key={preset}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setAmount(preset.toString())}
-                    >
-                      {preset} BYN
+        {showQR ? (
+          <QRCodeDisplay />
+        ) : (
+          <div className="space-y-6">
+            {/* Amount Selection */}
+            <div>
+              <Label htmlFor="amount">Сумма пополнения (BYN)</Label>
+              <Input
+                id="amount"
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="Введите сумму"
+                min="1"
+                max="10000"
+                step="0.01"
+              />
+              <div className="flex gap-2 mt-2">
+                {[50, 100, 200, 500].map((preset) => (
+                  <Button
+                    key={preset}
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAmount(preset.toString())}
+                  >
+                    {preset}
                     </Button>
                   ))}
                 </div>
