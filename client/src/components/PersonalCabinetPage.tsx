@@ -42,6 +42,7 @@ export default function PersonalCabinetPage() {
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
   const [currentBalance, setCurrentBalance] = useState(1250.00);
+  const [adminResponses, setAdminResponses] = useState<{[key: number]: string}>({});
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -70,6 +71,72 @@ export default function PersonalCabinetPage() {
       });
     },
   });
+
+  const handleAdminResponse = async (ticketId: number, message: string) => {
+    try {
+      await apiRequest("POST", "/api/support-tickets/respond", {
+        ticketId,
+        message,
+        isFromSupport: true
+      });
+      
+      // Clear the response input
+      setAdminResponses(prev => ({
+        ...prev,
+        [ticketId]: ''
+      }));
+      
+      // Refresh tickets
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/support-tickets"] });
+      
+      toast({
+        title: "Ответ отправлен",
+        description: "Пользователь получит уведомление",
+      });
+    } catch (error) {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось отправить ответ",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleResolveTicket = async (ticketId: number) => {
+    try {
+      await apiRequest("PATCH", `/api/support-tickets/${ticketId}/resolve`);
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/support-tickets"] });
+      
+      toast({
+        title: "Тикет решен",
+        description: "Тикет помечен как решенный",
+      });
+    } catch (error) {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось решить тикет",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleCertificateStatusChange = async (certificateId: number, status: string) => {
+    try {
+      await apiRequest("PATCH", `/api/certificates/${certificateId}/status`, { status });
+      queryClient.invalidateQueries({ queryKey: ["/api/certificates"] });
+      
+      toast({
+        title: "Статус обновлен",
+        description: "Статус сертификата изменен",
+      });
+    } catch (error) {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось обновить статус",
+        variant: "destructive",
+      });
+    }
+  };
   const { user } = useCustomAuth();
 
   const { data: userServices } = useQuery({

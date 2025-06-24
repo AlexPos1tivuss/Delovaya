@@ -24,6 +24,19 @@ export default function PaymentSuccess() {
         window.dispatchEvent(new CustomEvent('paymentCompleted', { 
           detail: { paymentId, amount } 
         }));
+
+        // Send confirmation to server
+        fetch('/api/confirm-payment', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            paymentId,
+            amount,
+            userId: localStorage.getItem('currentUserId') // We'll set this from the billing modal
+          })
+        }).catch(err => console.error('Payment confirmation failed:', err));
         
         // For mobile devices, try to close the window/tab
         if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {

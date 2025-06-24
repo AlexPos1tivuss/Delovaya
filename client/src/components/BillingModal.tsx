@@ -125,6 +125,12 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     setPaymentId(newPaymentId);
     setPaymentUrl(newPaymentUrl);
 
+    // Store current user ID for payment confirmation
+    const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
+    if (currentUser.id) {
+      localStorage.setItem('currentUserId', currentUser.id);
+    }
+
     try {
       // Generate QR code
       const qrDataUrl = await QRCode.toDataURL(newPaymentUrl, {
