@@ -403,6 +403,39 @@ export class DatabaseStorage implements IStorage {
   async getAllUsers(): Promise<User[]> {
     return await db.select().from(users).orderBy(desc(users.createdAt));
   }
+
+  async getAllPayments(): Promise<any[]> {
+    // Mock payment data for now
+    return [
+      {
+        id: 1,
+        userEmail: "test@example.com",
+        amount: 100.00,
+        method: "card",
+        createdAt: new Date()
+      }
+    ];
+  }
+
+  async getUserTicketMessages(userId: string): Promise<any[]> {
+    const userTickets = await db.select().from(supportTickets).where(eq(supportTickets.userId, userId));
+    const ticketIds = userTickets.map(t => t.id);
+    
+    if (ticketIds.length === 0) return [];
+    
+    const messages = await db.select({
+      id: ticketMessages.id,
+      message: ticketMessages.message,
+      createdAt: ticketMessages.createdAt,
+      ticketNumber: supportTickets.ticketNumber,
+      isFromSupport: ticketMessages.isFromSupport
+    })
+    .from(ticketMessages)
+    .innerJoin(supportTickets, eq(ticketMessages.ticketId, supportTickets.id))
+    .where(sql`${ticketMessages.ticketId} IN (${ticketIds.join(',')}) AND ${ticketMessages.isFromSupport} = true`);
+    
+    return messages;
+  }
 }
 
 export const storage = new DatabaseStorage();

@@ -325,7 +325,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ticketId: parseInt(id),
         senderId: req.user.id,
         message,
-        isFromSupport: true
+        senderType: "admin"
       });
       res.json({ success: true });
     } catch (error) {
