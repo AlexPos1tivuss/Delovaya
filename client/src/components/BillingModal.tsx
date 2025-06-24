@@ -1,14 +1,17 @@
 import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
-import { CreditCard, X, Smartphone } from "lucide-react";
+import { 
+  CreditCard, 
+  Wallet,
+  CheckCircle,
+  Clock,
+  QrCode
+} from "lucide-react";
 
 interface BillingModalProps {
   onClose: () => void;
@@ -16,8 +19,8 @@ interface BillingModalProps {
 }
 
 export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalProps) {
-  const [paymentMethod, setPaymentMethod] = useState<string>("");
-  const [amount, setAmount] = useState<string>("");
+  const [amount, setAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"card" | "erip" | null>(null);
   const [cardData, setCardData] = useState({
     cardNumber: "",
     expiryDate: "",

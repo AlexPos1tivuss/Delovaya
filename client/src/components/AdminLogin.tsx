@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { X, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 
 interface AdminLoginProps {
   onClose: () => void;
@@ -24,18 +24,17 @@ export default function AdminLogin({ onClose, onSuccess }: AdminLoginProps) {
     e.preventDefault();
     setIsLoading(true);
 
-    // Simple admin login check
+    // Simple admin credentials check
     if (credentials.username === "admin" && credentials.password === "123") {
       toast({
-        title: "Вход выполнен",
-        description: "Добро пожаловать в административную панель",
+        title: "Добро пожаловать!",
+        description: "Вход в админ-панель выполнен успешно",
       });
       onSuccess();
-      onClose();
     } else {
       toast({
         title: "Ошибка входа",
-        description: "Неверное имя пользователя или пароль",
+        description: "Неверные учетные данные",
         variant: "destructive",
       });
     }
@@ -47,26 +46,21 @@ export default function AdminLogin({ onClose, onSuccess }: AdminLoginProps) {
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader className="bg-secondary text-white p-6 -m-6 mb-6">
-          <div className="flex justify-between items-center">
-            <DialogTitle className="text-xl font-bold flex items-center">
-              <Shield className="w-6 h-6 mr-2" />
-              Вход в админку
-            </DialogTitle>
-            <Button variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/20">
-              <X className="w-5 h-5" />
-            </Button>
-          </div>
+          <DialogTitle className="text-xl font-bold flex items-center">
+            <Shield className="w-6 h-6 mr-2" />
+            Вход в админ-панель
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <Label htmlFor="username">Имя пользователя</Label>
+            <Label htmlFor="username">Логин</Label>
             <Input
               id="username"
               type="text"
               value={credentials.username}
               onChange={(e) => setCredentials(prev => ({ ...prev, username: e.target.value }))}
-              placeholder="admin"
+              placeholder="Введите логин"
               required
             />
           </div>
@@ -78,7 +72,7 @@ export default function AdminLogin({ onClose, onSuccess }: AdminLoginProps) {
               type="password"
               value={credentials.password}
               onChange={(e) => setCredentials(prev => ({ ...prev, password: e.target.value }))}
-              placeholder="123"
+              placeholder="Введите пароль"
               required
             />
           </div>
@@ -95,7 +89,7 @@ export default function AdminLogin({ onClose, onSuccess }: AdminLoginProps) {
 
         <div className="mt-4 p-4 bg-gray-50 rounded-lg">
           <p className="text-sm text-gray-600">
-            <strong>Тестовые данные:</strong><br />
+            <strong>Для демонстрации:</strong><br />
             Логин: admin<br />
             Пароль: 123
           </p>

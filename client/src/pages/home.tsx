@@ -5,6 +5,7 @@ import ServiceOrder from "@/components/ServiceOrder";
 import ChatBot from "@/components/ChatBot";
 import AdminPanel from "@/components/AdminPanel";
 import AdminLogin from "@/components/AdminLogin";
+import AdminLogin from "@/components/AdminLogin";
 
 export default function Home() {
   const [showServiceOrder, setShowServiceOrder] = useState(false);
@@ -37,6 +38,16 @@ export default function Home() {
         />
       )}
       
+      {showAdminLogin && (
+        <AdminLogin 
+          onClose={() => setShowAdminLogin(false)}
+          onSuccess={() => {
+            setShowAdminLogin(false);
+            setShowAdminPanel(true);
+          }}
+        />
+      )}
+
       {showAdminPanel && (
         <AdminPanel onClose={() => setShowAdminPanel(false)} />
       )}

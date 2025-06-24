@@ -101,15 +101,10 @@ export default function AdminPanel({ onClose }: AdminPanelProps) {
     <Dialog open={true} onOpenChange={onClose}>
       <DialogContent className="max-w-7xl max-h-[90vh] overflow-hidden">
         <DialogHeader className="bg-secondary text-white p-6 -m-6 mb-6">
-          <div className="flex justify-between items-center">
-            <DialogTitle className="text-xl font-bold flex items-center">
-              <BarChart3 className="w-6 h-6 mr-2" />
-              Панель администратора
-            </DialogTitle>
-            <Button variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/20">
-              <X className="w-5 h-5" />
-            </Button>
-          </div>
+          <DialogTitle className="text-xl font-bold flex items-center">
+            <BarChart3 className="w-6 h-6 mr-2" />
+            Панель администратора
+          </DialogTitle>
         </DialogHeader>
 
         <Tabs defaultValue="analytics" className="h-full flex flex-col">
