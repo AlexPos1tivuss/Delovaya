@@ -77,15 +77,15 @@ export default function PersonalCabinetPage() {
 
   const { data: allUsers } = useQuery({
     queryKey: ["/api/admin/users"],
-    enabled: user?.isAdmin,
+    enabled: user?.email === "admin@admin.by" && user?.id === "admin",
   });
 
   const { data: allTickets } = useQuery({
     queryKey: ["/api/admin/support-tickets"],
-    enabled: user?.isAdmin,
+    enabled: user?.email === "admin@admin.by" && user?.id === "admin",
   });
 
-  const menuItems = user?.isAdmin ? [
+  const menuItems = (user?.email === "admin@admin.by" && user?.id === "admin") ? [
     { id: "orders", label: "Заказы", icon: ShoppingCart },
     { id: "users", label: "Пользователи", icon: Users },
     { id: "messages", label: "Сообщения", icon: MessageSquare },
@@ -540,7 +540,7 @@ export default function PersonalCabinetPage() {
         );
 
       case "users":
-        if (user?.isAdmin) {
+        if (user?.email === "admin@admin.by" && user?.id === "admin") {
           return (
             <div className="space-y-6">
               <h2 className="text-2xl font-bold text-secondary mb-6">Управление пользователями</h2>
@@ -590,7 +590,7 @@ export default function PersonalCabinetPage() {
         break;
 
       case "messages":
-        if (user?.isAdmin) {
+        if (user?.email === "admin@admin.by" && user?.id === "admin") {
           return (
             <div className="space-y-6">
               <h2 className="text-2xl font-bold text-secondary mb-6">Обращения в поддержку</h2>
