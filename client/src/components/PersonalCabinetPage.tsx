@@ -719,42 +719,79 @@ export default function PersonalCabinetPage() {
           );
         } else {
           return (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <MessageSquare className="mr-2 h-5 w-5" />
-                  Ответы поддержки
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {ticketMessages && ticketMessages.length > 0 ? (
-                    ticketMessages.map((message: any) => (
-                      <div key={message.id} className="border rounded-lg p-4">
-                        <div className="flex justify-between items-start mb-2">
-                          <div>
-                            <h4 className="font-medium">Ответ на тикет #{message.ticketNumber}</h4>
-                            <p className="text-sm text-gray-600">От: Служба поддержки</p>
+            <div className="space-y-6">
+              {/* User's Support Tickets with embedded responses */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <MessageSquare className="mr-2 h-5 w-5" />
+                    Мои обращения и ответы
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {supportTickets && supportTickets.length > 0 ? (
+                    <div className="space-y-6">
+                      {supportTickets.map((ticket: any) => (
+                        <div key={ticket.id} className="border rounded-lg p-4">
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <h4 className="font-medium">{ticket.subject}</h4>
+                              <p className="text-sm text-gray-600">Тикет: {ticket.ticketNumber}</p>
+                            </div>
+                            <span className={`px-2 py-1 text-xs rounded-full ${
+                              ticket.status === 'resolved' ? 'bg-green-100 text-green-800' :
+                              ticket.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                              'bg-yellow-100 text-yellow-800'
+                            }`}>
+                              {ticket.status === 'resolved' ? 'Решен' :
+                               ticket.status === 'in_progress' ? 'В работе' : 'Новый'}
+                            </span>
                           </div>
-                          <span className="text-xs text-gray-500">
-                            {new Date(message.createdAt).toLocaleDateString()}
-                          </span>
+                          <p className="text-gray-700 mb-3">{ticket.description}</p>
+                          
+                          {/* Show admin responses for this ticket */}
+                          <div className="border-t pt-3">
+                            <h5 className="font-medium text-sm mb-2">Ответы поддержки:</h5>
+                            {ticketMessages && ticketMessages.length > 0 ? (
+                              <div className="space-y-2">
+                                {ticketMessages
+                                  .filter((msg: any) => msg.ticketId === ticket.id)
+                                  .map((message: any) => (
+                                    <div
+                                      key={message.id}
+                                      className="p-3 rounded-lg text-sm bg-blue-50 border-l-4 border-blue-500"
+                                    >
+                                      <div className="flex justify-between items-start mb-1">
+                                        <span className="font-medium text-xs text-blue-700">
+                                          Служба поддержки
+                                        </span>
+                                        <span className="text-xs text-gray-500">
+                                          {new Date(message.createdAt).toLocaleString('ru-RU')}
+                                        </span>
+                                      </div>
+                                      <p className="text-gray-700">{message.message}</p>
+                                    </div>
+                                  ))}
+                              </div>
+                            ) : (
+                              <p className="text-gray-500 text-sm">Ответов пока нет</p>
+                            )}
+                          </div>
                         </div>
-                        <p className="text-sm text-gray-700">{message.message}</p>
-                      </div>
-                    ))
+                      ))}
+                    </div>
                   ) : (
                     <div className="text-center py-8">
                       <MessageSquare className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                      <h3 className="text-lg font-medium mb-2">Нет сообщений</h3>
+                      <h3 className="text-lg font-medium mb-2">Нет обращений</h3>
                       <p className="text-gray-600">
-                        Ответы службы поддержки будут отображаться здесь
+                        У вас пока нет обращений в поддержку
                       </p>
                     </div>
                   )}
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
           );
         }
 

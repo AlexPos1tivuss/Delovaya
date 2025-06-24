@@ -248,10 +248,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes
   function requireAdmin(req: any, res: any, next: any) {
     const user = req.session?.user;
-    if (!user || user.email !== 'admin@admin.by') {
+    console.log('Admin check - Session user:', user);
+    if (!user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    if (user.email !== 'admin@admin.by' && user.id !== 'admin') {
+      console.log('Admin access denied for:', user.email || user.id);
       return res.status(403).json({ message: "Admin access required" });
     }
     req.user = user;
+    console.log('Admin access granted to:', user.email || user.id);
     next();
   }
 
