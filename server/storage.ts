@@ -1,0 +1,312 @@
+import {
+  users,
+  services,
+  userServices,
+  orders,
+  orderStatusHistory,
+  supportTickets,
+  ticketMessages,
+  trafficStats,
+  certificates,
+  documents,
+  type User,
+  type UpsertUser,
+  type Service,
+  type UserService,
+  type Order,
+  type OrderStatusHistory,
+  type SupportTicket,
+  type TicketMessage,
+  type TrafficStats,
+  type Certificate,
+  type Document,
+  type InsertService,
+  type InsertUserService,
+  type InsertOrder,
+  type InsertSupportTicket,
+  type InsertTicketMessage,
+  type InsertTrafficStats,
+  type InsertCertificate,
+  type InsertDocument,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (required for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Service operations
+  getServices(): Promise<Service[]>;
+  createService(service: InsertService): Promise<Service>;
+  
+  // User service operations
+  getUserServices(userId: string): Promise<UserService[]>;
+  createUserService(userService: InsertUserService): Promise<UserService>;
+  
+  // Order operations
+  createOrder(order: InsertOrder): Promise<Order>;
+  getOrdersByUser(userId: string): Promise<Order[]>;
+  getOrderByNumber(orderNumber: string): Promise<Order | undefined>;
+  updateOrderStatus(orderId: number, status: string, comment?: string): Promise<void>;
+  getOrderStatusHistory(orderId: number): Promise<OrderStatusHistory[]>;
+  
+  // Support ticket operations
+  createSupportTicket(ticket: InsertSupportTicket): Promise<SupportTicket>;
+  getSupportTickets(userId?: string): Promise<SupportTicket[]>;
+  getSupportTicket(ticketId: number): Promise<SupportTicket | undefined>;
+  addTicketMessage(message: InsertTicketMessage): Promise<TicketMessage>;
+  getTicketMessages(ticketId: number): Promise<TicketMessage[]>;
+  
+  // Traffic statistics operations
+  addTrafficStats(stats: InsertTrafficStats): Promise<TrafficStats>;
+  getTrafficStats(userId: string, startDate?: Date, endDate?: Date): Promise<TrafficStats[]>;
+  
+  // Certificate operations
+  createCertificate(certificate: InsertCertificate): Promise<Certificate>;
+  getCertificates(userId: string): Promise<Certificate[]>;
+  
+  // Document operations
+  createDocument(document: InsertDocument): Promise<Document>;
+  getDocuments(userId: string): Promise<Document[]>;
+  
+  // Analytics for admin
+  getAnalytics(): Promise<{
+    totalClients: number;
+    activeOrders: number;
+    revenue: string;
+    openTickets: number;
+  }>;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  // Service operations
+  async getServices(): Promise<Service[]> {
+    return await db.select().from(services).where(eq(services.isActive, true));
+  }
+
+  async createService(service: InsertService): Promise<Service> {
+    const [newService] = await db.insert(services).values(service).returning();
+    return newService;
+  }
+
+  // User service operations
+  async getUserServices(userId: string): Promise<UserService[]> {
+    return await db
+      .select()
+      .from(userServices)
+      .where(eq(userServices.userId, userId));
+  }
+
+  async createUserService(userService: InsertUserService): Promise<UserService> {
+    const [newUserService] = await db
+      .insert(userServices)
+      .values(userService)
+      .returning();
+    return newUserService;
+  }
+
+  // Order operations
+  async createOrder(order: InsertOrder): Promise<Order> {
+    const [newOrder] = await db.insert(orders).values(order).returning();
+    
+    // Add initial status to history
+    await db.insert(orderStatusHistory).values({
+      orderId: newOrder.id,
+      status: order.status || "pending",
+      comment: "Order created",
+    });
+    
+    return newOrder;
+  }
+
+  async getOrdersByUser(userId: string): Promise<Order[]> {
+    return await db
+      .select()
+      .from(orders)
+      .where(eq(orders.userId, userId))
+      .orderBy(desc(orders.createdAt));
+  }
+
+  async getOrderByNumber(orderNumber: string): Promise<Order | undefined> {
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.orderNumber, orderNumber));
+    return order;
+  }
+
+  async updateOrderStatus(orderId: number, status: string, comment?: string): Promise<void> {
+    await db
+      .update(orders)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(orders.id, orderId));
+
+    await db.insert(orderStatusHistory).values({
+      orderId,
+      status,
+      comment: comment || `Status changed to ${status}`,
+    });
+  }
+
+  async getOrderStatusHistory(orderId: number): Promise<OrderStatusHistory[]> {
+    return await db
+      .select()
+      .from(orderStatusHistory)
+      .where(eq(orderStatusHistory.orderId, orderId))
+      .orderBy(desc(orderStatusHistory.createdAt));
+  }
+
+  // Support ticket operations
+  async createSupportTicket(ticket: InsertSupportTicket): Promise<SupportTicket> {
+    const [newTicket] = await db.insert(supportTickets).values(ticket).returning();
+    return newTicket;
+  }
+
+  async getSupportTickets(userId?: string): Promise<SupportTicket[]> {
+    if (userId) {
+      return await db
+        .select()
+        .from(supportTickets)
+        .where(eq(supportTickets.userId, userId))
+        .orderBy(desc(supportTickets.createdAt));
+    }
+    return await db
+      .select()
+      .from(supportTickets)
+      .orderBy(desc(supportTickets.createdAt));
+  }
+
+  async getSupportTicket(ticketId: number): Promise<SupportTicket | undefined> {
+    const [ticket] = await db
+      .select()
+      .from(supportTickets)
+      .where(eq(supportTickets.id, ticketId));
+    return ticket;
+  }
+
+  async addTicketMessage(message: InsertTicketMessage): Promise<TicketMessage> {
+    const [newMessage] = await db.insert(ticketMessages).values(message).returning();
+    return newMessage;
+  }
+
+  async getTicketMessages(ticketId: number): Promise<TicketMessage[]> {
+    return await db
+      .select()
+      .from(ticketMessages)
+      .where(eq(ticketMessages.ticketId, ticketId))
+      .orderBy(ticketMessages.createdAt);
+  }
+
+  // Traffic statistics operations
+  async addTrafficStats(stats: InsertTrafficStats): Promise<TrafficStats> {
+    const [newStats] = await db.insert(trafficStats).values(stats).returning();
+    return newStats;
+  }
+
+  async getTrafficStats(userId: string, startDate?: Date, endDate?: Date): Promise<TrafficStats[]> {
+    let query = db
+      .select()
+      .from(trafficStats)
+      .where(eq(trafficStats.userId, userId));
+
+    if (startDate && endDate) {
+      query = query.where(
+        and(
+          gte(trafficStats.date, startDate),
+          lte(trafficStats.date, endDate)
+        )
+      );
+    }
+
+    return await query.orderBy(desc(trafficStats.date));
+  }
+
+  // Certificate operations
+  async createCertificate(certificate: InsertCertificate): Promise<Certificate> {
+    const [newCertificate] = await db
+      .insert(certificates)
+      .values(certificate)
+      .returning();
+    return newCertificate;
+  }
+
+  async getCertificates(userId: string): Promise<Certificate[]> {
+    return await db
+      .select()
+      .from(certificates)
+      .where(eq(certificates.userId, userId))
+      .orderBy(desc(certificates.createdAt));
+  }
+
+  // Document operations
+  async createDocument(document: InsertDocument): Promise<Document> {
+    const [newDocument] = await db.insert(documents).values(document).returning();
+    return newDocument;
+  }
+
+  async getDocuments(userId: string): Promise<Document[]> {
+    return await db
+      .select()
+      .from(documents)
+      .where(eq(documents.userId, userId))
+      .orderBy(desc(documents.createdAt));
+  }
+
+  // Analytics for admin
+  async getAnalytics(): Promise<{
+    totalClients: number;
+    activeOrders: number;
+    revenue: string;
+    openTickets: number;
+  }> {
+    const [clientCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(users);
+
+    const [orderCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(orders)
+      .where(eq(orders.status, "processing"));
+
+    const [revenueResult] = await db
+      .select({ sum: sql<string>`coalesce(sum(balance), 0)` })
+      .from(users);
+
+    const [ticketCount] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(supportTickets)
+      .where(eq(supportTickets.status, "open"));
+
+    return {
+      totalClients: clientCount.count,
+      activeOrders: orderCount.count,
+      revenue: revenueResult.sum,
+      openTickets: ticketCount.count,
+    };
+  }
+}
+
+export const storage = new DatabaseStorage();
