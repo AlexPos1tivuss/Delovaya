@@ -35,17 +35,17 @@ export default function KnowledgeBase({ onClose }: KnowledgeBaseProps) {
       ],
     },
     {
-      title: "Электронная подпись",
+      title: "Сетевая безопасность",
       items: [
         {
-          id: "cert-types",
-          title: "Типы сертификатов ЭП",
-          description: "Для торгов, отчетности, ГИС ЖКХ",
+          id: "firewall-setup",
+          title: "Настройка сетевого экрана",
+          description: "Защита корпоративной сети",
         },
         {
-          id: "cert-install",
-          title: "Установка сертификата",
-          description: "На компьютер и в браузер",
+          id: "vpn-setup",
+          title: "Настройка VPN",
+          description: "Безопасное удаленное подключение",
         },
         {
           id: "diploma-check",
