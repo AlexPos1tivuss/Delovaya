@@ -20,7 +20,8 @@ import {
   Plus,
   MessageSquare,
   Send,
-  Users
+  Users,
+  Award
 } from "lucide-react";
 import TrafficChart from "./TrafficChart";
 import CertificatePurchase from "./CertificatePurchase";

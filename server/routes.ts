@@ -345,6 +345,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Payment confirmation endpoint
+  app.post("/api/confirm-payment", async (req, res) => {
+    try {
+      const { paymentId, amount, userId } = req.body;
+      
+      if (!paymentId || !amount) {
+        return res.status(400).json({ message: "Missing payment data" });
+      }
+
+      // If userId is provided, update their balance
+      if (userId) {
+        await storage.updateUserBalance(userId, parseFloat(amount));
+      }
+      
+      res.json({ 
+        success: true, 
+        message: "Payment confirmed successfully"
+      });
+    } catch (error) {
+      console.error("Payment confirmation error:", error);
+      res.status(500).json({ message: "Payment confirmation failed" });
+    }
+  });
+
+  // Get user balance
+  app.get("/api/user-balance/:userId", requireAuth, async (req: any, res) => {
+    try {
+      const userId = req.params.userId;
+      const balance = await storage.getUserBalance(userId);
+      res.json({ balance });
+    } catch (error) {
+      console.error("Error fetching user balance:", error);
+      res.status(500).json({ message: "Failed to fetch user balance" });
+    }
+  });
+
+  // Support ticket response endpoint
+  app.post("/api/support-tickets/respond", requireAuth, async (req: any, res) => {
+    try {
+      const { ticketId, message, isFromSupport } = req.body;
+      
+      const messageData = {
+        ticketId: parseInt(ticketId),
+        message,
+        isFromSupport: isFromSupport || false
+      };
+
+      await storage.addTicketMessage(messageData);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error responding to ticket:", error);
+      res.status(500).json({ message: "Failed to respond to ticket" });
+    }
+  });
+
+  // Resolve ticket endpoint
+  app.patch("/api/support-tickets/:id/resolve", requireAuth, async (req: any, res) => {
+    try {
+      const ticketId = parseInt(req.params.id);
+      await storage.updateTicketStatus(ticketId, 'resolved');
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error resolving ticket:", error);
+      res.status(500).json({ message: "Failed to resolve ticket" });
+    }
+  });
+
+  // Certificate status update endpoint
+  app.patch("/api/certificates/:id/status", requireAuth, async (req: any, res) => {
+    try {
+      const certificateId = parseInt(req.params.id);
+      const { status } = req.body;
+      await storage.updateOrderStatus(certificateId, status);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating certificate status:", error);
+      res.status(500).json({ message: "Failed to update certificate status" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

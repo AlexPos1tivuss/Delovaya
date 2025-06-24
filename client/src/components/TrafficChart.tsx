@@ -42,10 +42,10 @@ export default function TrafficChart({ data }: TrafficChartProps) {
         date.setDate(date.getDate() - i);
         sampleData.push({
           date: date.toLocaleDateString('ru-RU', { month: 'short', day: 'numeric' }),
-          incoming: Math.random() * 50 + 100,
-          outgoing: Math.random() * 30 + 50,
-          peakSpeed: Math.random() * 200 + 600,
-          averageSpeed: Math.random() * 100 + 300,
+          incoming: Math.random() * 55 + 20, // 20-75 Mbps
+          outgoing: Math.random() * 35 + 15, // 15-50 Mbps  
+          peakSpeed: Math.random() * 55 + 20, // 20-75 Mbps
+          averageSpeed: Math.random() * 45 + 25, // 25-70 Mbps
         });
       }
       return sampleData;
