@@ -16,7 +16,8 @@ interface AuthContextType {
   logout: () => void;
 }
 
-const AuthContext = createContext<AuthContextType | null>(null);
+// Export the context to be used in App.tsx
+export const AuthContext = createContext<AuthContextType | null>(null);
 
 export function useSimpleAuth(): AuthContextType {
   const context = useContext(AuthContext);
@@ -26,7 +27,8 @@ export function useSimpleAuth(): AuthContextType {
   return context;
 }
 
-export function useAuthState() {
+// Hook that provides auth state - to be used by AuthProvider
+export function useAuthState(): AuthContextType {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
