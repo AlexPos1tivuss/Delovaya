@@ -129,3 +129,10 @@ Changelog:
   - Built full admin panel with login system (admin/123) accessible via Ctrl+Shift+A
   - Enhanced support system with FAQ and contact form functionality
   - Removed all electronic signature references per requirements
+- June 24, 2025. Authentication and UX improvements:
+  - Replaced Replit authentication with simple custom authentication system
+  - Added comprehensive 2025 Privacy Policy and Terms of Use documents (full legal texts)
+  - Enhanced Documents section to display all documents directly without extra clicks
+  - Improved billing system with card validation and QR code ERIP payments
+  - Added QR code scanning simulation for automatic balance replenishment
+  - Fixed solutions page to display real client logos properly

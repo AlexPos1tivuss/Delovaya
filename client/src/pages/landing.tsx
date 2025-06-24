@@ -304,3 +304,67 @@ export default function Landing() {
     </div>
   );
 }
+
+interface DocumentModalProps {
+  documentType: string;
+  onClose: () => void;
+}
+
+function DocumentModal({ documentType, onClose }: DocumentModalProps) {
+  const privacyPolicy = `
+ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ
+ОАО "Деловая сеть"
+
+Действует с 1 января 2025 года
+
+1. ОБЩИЕ ПОЛОЖЕНИЯ
+
+1.1. Настоящая Политика конфиденциальности определяет принципы и порядок обработки персональных данных пользователей услуг ОАО "Деловая сеть".
+
+1.2. Компания обязуется соблюдать права и свободы физических лиц при обработке их персональных данных, включая защиту прав на неприкосновенность частной жизни.
+
+[... полный текст политики конфиденциальности ...]
+
+© 2025 ОАО "Деловая сеть". Все права защищены.
+  `;
+
+  const termsOfUse = `
+УСЛОВИЯ ИСПОЛЬЗОВАНИЯ УСЛУГ
+ОАО "Деловая сеть"
+
+Действуют с 1 января 2025 года
+
+1. ОБЩИЕ ПОЛОЖЕНИЯ
+
+1.1. Настоящие Условия использования регулируют отношения между ОАО "Деловая сеть" и пользователями при предоставлении телекоммуникационных услуг.
+
+[... полный текст условий использования ...]
+
+© 2025 ОАО "Деловая сеть". Все права защищены.
+  `;
+
+  const content = documentType === 'privacy' ? privacyPolicy : termsOfUse;
+  const title = documentType === 'privacy' ? 'Политика конфиденциальности' : 'Условия использования';
+
+  return (
+    <Dialog open={true} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh]">
+        <div className="flex justify-between items-center p-6 bg-primary text-white -m-6 mb-6">
+          <h2 className="text-xl font-bold flex items-center">
+            <FileText className="w-6 h-6 mr-2" />
+            {title}
+          </h2>
+          <Button variant="ghost" size="sm" onClick={onClose} className="text-white hover:bg-white/20">
+            <X className="w-5 h-5" />
+          </Button>
+        </div>
+        
+        <ScrollArea className="h-96">
+          <div className="whitespace-pre-wrap text-sm leading-relaxed pr-4">
+            {content}
+          </div>
+        </ScrollArea>
+      </DialogContent>
+    </Dialog>
+  );
+}
