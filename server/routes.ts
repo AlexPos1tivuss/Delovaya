@@ -321,13 +321,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const { message } = req.body;
-      await storage.addTicketMessage({
+      console.log('Admin responding to ticket:', { ticketId: id, adminId: req.user.id, message });
+      
+      const result = await storage.addTicketMessage({
         ticketId: parseInt(id),
         senderId: req.user.id,
         message,
         senderType: "support"
       });
-      res.json({ success: true });
+      
+      console.log('Admin response saved:', result);
+      res.json({ success: true, message: result });
     } catch (error) {
       console.error("Error responding to ticket:", error);
       res.status(500).json({ message: "Failed to respond to ticket" });
