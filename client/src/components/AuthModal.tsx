@@ -48,7 +48,7 @@ export default function AuthModal({ onClose }: AuthModalProps) {
   });
 
   const { toast } = useToast();
-  const { login } = useSimpleAuth();
+  const { login, registerUser } = useSimpleAuth();
 
   const handleInputChange = (field: keyof UserData, value: string) => {
     setUserData(prev => ({ ...prev, [field]: value }));
@@ -125,7 +125,17 @@ export default function AuthModal({ onClose }: AuthModalProps) {
         }
       } else {
         // Registration
-        await apiRequest("POST", "/api/auth/register", userData);
+        const newUser = await registerUser({
+          email: userData.email,
+          firstName: userData.firstName,
+          lastName: userData.lastName,
+          organization: userData.organization,
+          unp: userData.unp,
+          phone: userData.phone,
+          address: userData.address,
+          profileImageUrl: `https://api.dicebear.com/7.x/initials/svg?seed=${userData.email}`,
+          isAdmin: false
+        });
         
         // Auto-login after registration
         const success = await login(userData.email, userData.password);

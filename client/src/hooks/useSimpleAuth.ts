@@ -19,6 +19,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
+  registerUser: (userData: Omit<User, 'id'>) => Promise<User>;
 }
 
 // Export the context to be used in App.tsx
@@ -112,6 +113,26 @@ export function useAuthState(): AuthContextType {
   const logout = () => {
     setUser(null);
     localStorage.removeItem('auth_user');
+  };
+
+  const registerUser = async (userData: Omit<User, 'id'>) => {
+    try {
+      // Store user in localStorage for demo
+      const storedUsers = JSON.parse(localStorage.getItem('registered_users') || '[]');
+      const newUser = {
+        ...userData,
+        id: Math.random().toString(36).substr(2, 9),
+        isAdmin: false
+      };
+      
+      storedUsers.push(newUser);
+      localStorage.setItem('registered_users', JSON.stringify(storedUsers));
+      
+      return newUser;
+    } catch (error) {
+      console.error('Registration error:', error);
+      throw error;
+    }
   };
 
   return {
