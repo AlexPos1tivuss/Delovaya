@@ -181,6 +181,7 @@ export default function PersonalCabinetPage() {
     { id: "orders", label: "Заказы", icon: ShoppingCart },
     { id: "users", label: "Пользователи", icon: Users },
     { id: "messages", label: "Сообщения", icon: MessageSquare },
+    { id: "certificates", label: "Сертификаты", icon: Award },
   ] : [
     { id: "dashboard", label: "Панель управления", icon: LayoutDashboard },
     { id: "services", label: "Мои услуги", icon: Activity },

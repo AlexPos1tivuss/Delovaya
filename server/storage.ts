@@ -84,6 +84,13 @@ export interface IStorage {
   // Admin operations
   getAllOrders(): Promise<Order[]>;
   getAllUsers(): Promise<User[]>;
+  
+  // Balance operations
+  updateUserBalance(userId: string, amount: number): Promise<void>;
+  getUserBalance(userId: string): Promise<number>;
+  
+  // Ticket operations
+  updateTicketStatus(ticketId: number, status: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -427,14 +434,38 @@ export class DatabaseStorage implements IStorage {
       id: ticketMessages.id,
       message: ticketMessages.message,
       createdAt: ticketMessages.createdAt,
-      ticketNumber: supportTickets.ticketNumber,
-      isFromSupport: ticketMessages.isFromSupport
+      ticketNumber: supportTickets.ticketNumber
     })
     .from(ticketMessages)
     .innerJoin(supportTickets, eq(ticketMessages.ticketId, supportTickets.id))
-    .where(sql`${ticketMessages.ticketId} IN (${ticketIds.join(',')}) AND ${ticketMessages.isFromSupport} = true`);
+    .where(sql`${ticketMessages.ticketId} IN (${ticketIds.join(',')}) AND ${ticketMessages.message} IS NOT NULL`);
     
     return messages;
+  }
+
+  async updateUserBalance(userId: string, amount: number): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        balance: sql`COALESCE(balance, 0) + ${amount}`,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async getUserBalance(userId: string): Promise<number> {
+    const [user] = await db
+      .select({ balance: users.balance })
+      .from(users)
+      .where(eq(users.id, userId));
+    return parseFloat(user?.balance?.toString() || '0');
+  }
+
+  async updateTicketStatus(ticketId: number, status: string): Promise<void> {
+    await db
+      .update(supportTickets)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(supportTickets.id, ticketId));
   }
 }
 
