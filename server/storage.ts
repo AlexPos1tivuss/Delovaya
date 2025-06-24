@@ -92,6 +92,28 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    // Check if admin user
+    if (userData.email === "admin@admin.com") {
+      const [user] = await db
+        .insert(users)
+        .values({
+          ...userData,
+          firstName: "Admin",
+          lastName: "User"
+        })
+        .onConflictDoUpdate({
+          target: users.id,
+          set: {
+            ...userData,
+            firstName: "Admin",
+            lastName: "User",
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+      return user;
+    }
+
     const [user] = await db
       .insert(users)
       .values(userData)

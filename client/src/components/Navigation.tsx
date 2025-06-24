@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Network, Menu, X, User, LogOut } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useSimpleAuth } from "@/hooks/useSimpleAuth";
-import SimpleLogin from "./SimpleLogin";
+import { useAuth } from "@/hooks/useAuth";
 
 interface NavigationProps {
   onPersonalCabinet?: () => void;
@@ -11,9 +10,8 @@ interface NavigationProps {
 
 export default function Navigation({ onPersonalCabinet }: NavigationProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [showLogin, setShowLogin] = useState(false);
   const [location] = useLocation();
-  const { user, isAuthenticated, isLoading, logout } = useSimpleAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
 
   const toggleMobileMenu = () => {
     setMobileMenuOpen(!mobileMenuOpen);
@@ -81,7 +79,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={logout}
+                      onClick={() => window.location.href = "/api/logout"}
                       className="text-gray-600 hover:text-primary"
                     >
                       <LogOut className="w-4 h-4 mr-1" />
@@ -91,7 +89,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                 ) : (
                   <Button
                     size="sm"
-                    onClick={() => setShowLogin(true)}
+                    onClick={() => window.location.href = "/api/login"}
                     className="bg-primary hover:bg-primary/90"
                   >
                     Войти
@@ -146,7 +144,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                     variant="outline" 
                     size="sm" 
                     className="w-full"
-                    onClick={logout}
+                    onClick={() => window.location.href = "/api/logout"}
                   >
                     Выйти
                   </Button>
@@ -156,7 +154,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
                   <Button 
                     size="sm" 
                     className="w-full"
-                    onClick={() => setShowLogin(true)}
+                    onClick={() => window.location.href = "/api/login"}
                   >
                     Войти
                   </Button>
@@ -167,10 +165,7 @@ export default function Navigation({ onPersonalCabinet }: NavigationProps) {
         </div>
       )}
       
-      {/* Login Modal */}
-      {showLogin && (
-        <SimpleLogin onClose={() => setShowLogin(false)} />
-      )}
+
     </nav>
   );
 }

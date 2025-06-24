@@ -12,12 +12,12 @@ import {
   ArrowRight
 } from "lucide-react";
 import ServiceOrder from "@/components/ServiceOrder";
-import { useSimpleAuth } from "@/hooks/useSimpleAuth";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function ServicesPage() {
   const [showServiceOrder, setShowServiceOrder] = useState(false);
   const [selectedServiceForOrder, setSelectedServiceForOrder] = useState<string>("");
-  const { isAuthenticated } = useSimpleAuth();
+  const { isAuthenticated } = useAuth();
 
   const services = [
     {
@@ -101,8 +101,7 @@ export default function ServicesPage() {
     if (isAuthenticated) {
       setShowServiceOrder(true);
     } else {
-      // Handle login via simple auth system
-      alert("Пожалуйста, войдите в систему для заказа услуг");
+      window.location.href = "/api/login";
     }
   };
 
