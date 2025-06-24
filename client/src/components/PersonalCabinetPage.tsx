@@ -31,6 +31,11 @@ export default function PersonalCabinetPage() {
   const [showCertificatePurchase, setShowCertificatePurchase] = useState(false);
   const [showDocuments, setShowDocuments] = useState(false);
   const [showBilling, setBilling] = useState(false);
+  const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [showSupportForm, setShowSupportForm] = useState(false);
+  const [showKnowledgeBase, setShowKnowledgeBase] = useState(false);
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportMessage, setSupportMessage] = useState("");
   const [currentBalance, setCurrentBalance] = useState(1250.00);
   
   const { toast } = useToast();
