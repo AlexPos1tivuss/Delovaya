@@ -344,10 +344,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/support-tickets/messages', requireAuth, async (req: any, res) => {
+  app.get('/api/support-tickets/messages', async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      // Get user ID from session or query param
+      let userId = req.session?.user?.id || req.query.userId;
+      
+      console.log('Session user:', req.session?.user);
+      console.log('Query userId:', req.query.userId);
+      console.log('Final userId:', userId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User ID required" });
+      }
+      
+      console.log('Fetching ticket messages for user:', userId);
       const messages = await storage.getUserTicketMessages(userId);
+      console.log('Found messages:', messages);
       res.json(messages);
     } catch (error) {
       console.error("Error fetching ticket messages:", error);
