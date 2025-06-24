@@ -301,8 +301,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async addTicketMessage(message: InsertTicketMessage): Promise<TicketMessage> {
-    const [newMessage] = await db.insert(ticketMessages).values(message).returning();
-    return newMessage;
+    console.log('Attempting to save ticket message:', message);
+    try {
+      const [newMessage] = await db.insert(ticketMessages).values(message).returning();
+      console.log('Ticket message saved successfully:', newMessage);
+      return newMessage;
+    } catch (error) {
+      console.error('Error saving ticket message:', error);
+      throw error;
+    }
   }
 
   async updateTicketStatus(ticketId: number, status: string): Promise<void> {
