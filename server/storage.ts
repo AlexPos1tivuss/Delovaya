@@ -40,6 +40,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   createUser(user: any): Promise<User>;
   authenticateUser(email: string, password: string): Promise<User | null>;
+  updateUserBalance(userId: string, newBalance: string): Promise<void>;
   initializeAdmin(): Promise<void>;
   
   // Service operations
