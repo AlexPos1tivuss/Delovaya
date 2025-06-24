@@ -416,6 +416,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ERIP QR Payment creation endpoint
+  app.post('/api/create-payment', async (req, res) => {
+    try {
+      const { amount, method } = req.body;
+      
+      console.log('Creating QR payment:', { amount, method });
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+      
+      const paymentId = `PAY_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      
+      const payment = await storage.createPayment({
+        paymentId,
+        sessionToken: `SESSION_${Date.now()}`,
+        amount: amount.toString(),
+        userId: null,
+        status: 'pending'
+      });
+      
+      console.log('QR Payment created:', payment);
+      
+      res.json({ 
+        paymentId,
+        qrCode: `erip://pay?id=${paymentId}&amount=${amount}&service=delovaya_set`
+      });
+    } catch (error) {
+      console.error("Error creating QR payment:", error);
+      res.status(500).json({ message: "Failed to create payment" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

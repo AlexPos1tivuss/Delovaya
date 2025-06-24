@@ -752,30 +752,38 @@ export default function PersonalCabinetPage() {
                           {/* Show admin responses for this ticket */}
                           <div className="border-t pt-3">
                             <h5 className="font-medium text-sm mb-2">Ответы поддержки:</h5>
-                            {ticketMessages && ticketMessages.length > 0 ? (
-                              <div className="space-y-2">
-                                {ticketMessages
-                                  .filter((msg: any) => msg.ticketId === ticket.id)
-                                  .map((message: any) => (
-                                    <div
-                                      key={message.id}
-                                      className="p-3 rounded-lg text-sm bg-blue-50 border-l-4 border-blue-500"
-                                    >
-                                      <div className="flex justify-between items-start mb-1">
-                                        <span className="font-medium text-xs text-blue-700">
-                                          Служба поддержки
-                                        </span>
-                                        <span className="text-xs text-gray-500">
-                                          {new Date(message.createdAt).toLocaleString('ru-RU')}
-                                        </span>
+                            {(() => {
+                              const supportMessages = ticketMessages?.filter((msg: any) => 
+                                msg.ticketId === ticket.id && msg.senderType === 'support'
+                              ) || [];
+                              
+                              console.log('Support messages for ticket', ticket.id, ':', supportMessages);
+                              
+                              if (supportMessages.length > 0) {
+                                return (
+                                  <div className="space-y-2">
+                                    {supportMessages.map((message: any) => (
+                                      <div
+                                        key={message.id}
+                                        className="p-3 rounded-lg text-sm bg-blue-50 border-l-4 border-blue-500"
+                                      >
+                                        <div className="flex justify-between items-start mb-1">
+                                          <span className="font-medium text-xs text-blue-700">
+                                            Служба поддержки
+                                          </span>
+                                          <span className="text-xs text-gray-500">
+                                            {new Date(message.createdAt).toLocaleString('ru-RU')}
+                                          </span>
+                                        </div>
+                                        <p className="text-gray-700">{message.message}</p>
                                       </div>
-                                      <p className="text-gray-700">{message.message}</p>
-                                    </div>
-                                  ))}
-                              </div>
-                            ) : (
-                              <p className="text-gray-500 text-sm">Ответов пока нет</p>
-                            )}
+                                    ))}
+                                  </div>
+                                );
+                              } else {
+                                return <p className="text-gray-500 text-sm">Ответов пока нет</p>;
+                              }
+                            })()}
                           </div>
                         </div>
                       ))}
