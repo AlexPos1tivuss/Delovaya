@@ -45,6 +45,31 @@ export default function PersonalCabinetPage() {
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Support ticket mutation
+  const createTicketMutation = useMutation({
+    mutationFn: async (ticketData: any) => {
+      const res = await apiRequest("POST", "/api/support-tickets", ticketData);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/support-tickets"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/support-tickets/messages"] });
+      setSupportSubject("");
+      setSupportMessage("");
+      toast({
+        title: "Тикет создан",
+        description: "Ваш запрос принят в обработку",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось создать тикет",
+        variant: "destructive",
+      });
+    },
+  });
   const { user } = useCustomAuth();
 
   const { data: userServices } = useQuery({

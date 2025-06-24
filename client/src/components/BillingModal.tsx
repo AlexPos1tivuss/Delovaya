@@ -108,15 +108,68 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     });
   };
 
-  const openERIP = () => {
-    // Open ERIP payment in new tab
-    const eripUrl = `https://erip.by/payment?service=delovaya-set&amount=${amount}`;
-    window.open(eripUrl, '_blank');
+  const openERIP = async () => {
+    if (!amount || parseFloat(amount) <= 0) {
+      toast({
+        title: "Ошибка",
+        description: "Введите корректную сумму",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Generate unique payment ID and URL
+    const newPaymentId = `pay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    const newPaymentUrl = `${window.location.origin}/payment-success?id=${newPaymentId}&amount=${amount}`;
     
-    toast({
-      title: "Переход к оплате",
-      description: "Откроется новая вкладка для оплаты через ЕРИП",
-    });
+    setPaymentId(newPaymentId);
+    setPaymentUrl(newPaymentUrl);
+
+    try {
+      // Generate QR code
+      const qrDataUrl = await QRCode.toDataURL(newPaymentUrl, {
+        width: 256,
+        margin: 2,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        }
+      });
+      
+      setQrCodeDataUrl(qrDataUrl);
+      setShowQR(true);
+      
+      // Start polling for payment completion
+      pollForPayment(newPaymentId);
+    } catch (error) {
+      toast({
+        title: "Ошибка",
+        description: "Не удалось создать QR код",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const pollForPayment = (paymentId: string) => {
+    const checkPayment = () => {
+      // Check if payment was completed
+      const completedPayments = JSON.parse(localStorage.getItem('completedPayments') || '[]');
+      if (completedPayments.includes(paymentId)) {
+        setQrScanned(true);
+        setTimeout(() => {
+          onBalanceUpdate?.(parseFloat(amount));
+          toast({
+            title: "Платеж завершен",
+            description: `Баланс пополнен на ${amount} BYN`,
+          });
+          onClose();
+        }, 2000);
+        return;
+      }
+      // Continue polling every 2 seconds
+      setTimeout(checkPayment, 2000);
+    };
+    checkPayment();
   };
 
   return (
@@ -275,7 +328,7 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
                 disabled={!amount || parseFloat(amount) <= 0}
               >
                 <Smartphone className="w-4 h-4 mr-2" />
-                Оплатить через ЕРИП
+                Показать QR код
               </Button>
             ) : (
               <Button
@@ -300,6 +353,55 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
             </div>
           </div>
         </div>
+
+        {/* QR Code Modal */}
+        {showQR && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+              <div className="text-center mb-4">
+                <h3 className="font-bold text-lg">Оплата через ЕРИП</h3>
+              </div>
+              <div className="space-y-6">
+                <div className="text-center">
+                  <div className="w-64 h-64 bg-white border-2 border-gray-300 rounded-lg flex items-center justify-center mx-auto mb-4 overflow-hidden">
+                    {qrScanned ? (
+                      <CheckCircle className="w-24 h-24 text-green-500" />
+                    ) : qrCodeDataUrl ? (
+                      <img 
+                        src={qrCodeDataUrl} 
+                        alt="QR Code for payment" 
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <QrCode className="w-24 h-24 text-gray-400" />
+                    )}
+                  </div>
+                  <p className="text-sm text-gray-600 mb-2">
+                    {qrScanned ? "Платеж обработан!" : "Отсканируйте QR-код в приложении банка"}
+                  </p>
+                  <p className="text-xs text-gray-500 mb-3">
+                    Сумма к оплате: {amount} BYN
+                  </p>
+                  {!qrScanned && paymentUrl && (
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => window.open(paymentUrl, '_blank')}
+                      className="text-xs mb-3"
+                    >
+                      Открыть ссылку для оплаты
+                    </Button>
+                  )}
+                </div>
+                <div className="text-center">
+                  <Button onClick={() => setShowQR(false)} variant="outline">
+                    {qrScanned ? "Закрыть" : "Отмена"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
