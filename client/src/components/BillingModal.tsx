@@ -120,18 +120,21 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
 
     // Generate unique payment ID and URL
     const newPaymentId = `pay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const newPaymentUrl = `${window.location.origin}/payment-success?id=${newPaymentId}&amount=${amount}`;
+    const sessionToken = Math.random().toString(36).substr(2, 15);
+    const newPaymentUrl = `${window.location.origin}/payment-success?id=${newPaymentId}&amount=${amount}&session=${sessionToken}`;
     
-    setPaymentId(newPaymentId);
-    setPaymentUrl(newPaymentUrl);
-
-    // Store current user ID for payment confirmation
-    const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-    if (currentUser.id) {
-      localStorage.setItem('currentUserId', currentUser.id);
-    }
-
     try {
+      // Create payment record in database
+      await apiRequest("POST", "/api/payments", {
+        paymentId: newPaymentId,
+        sessionToken,
+        amount,
+        userId: null // For anonymous payments
+      });
+
+      setPaymentId(newPaymentId);
+      setPaymentUrl(newPaymentUrl);
+
       // Generate QR code
       const qrDataUrl = await QRCode.toDataURL(newPaymentUrl, {
         width: 256,
@@ -150,7 +153,7 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     } catch (error) {
       toast({
         title: "Ошибка",
-        description: "Не удалось создать QR код",
+        description: "Не удалось создать платеж",
         variant: "destructive",
       });
     }
@@ -160,20 +163,26 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     let pollCount = 0;
     const maxPolls = 150; // 5 minutes max polling
     
-    const checkPayment = () => {
-      // Check if payment was completed
-      const completedPayments = JSON.parse(localStorage.getItem('completedPayments') || '[]');
-      if (completedPayments.includes(paymentId)) {
-        setQrScanned(true);
-        setTimeout(() => {
-          onBalanceUpdate?.(parseFloat(amount));
-          toast({
-            title: "Платеж завершен",
-            description: `Баланс пополнен на ${amount} BYN`,
-          });
-          onClose();
-        }, 2000);
-        return;
+    const checkPayment = async () => {
+      try {
+        // Check payment status from server
+        const response = await apiRequest("GET", `/api/payments/${paymentId}`);
+        const payment = await response.json();
+        
+        if (payment.status === 'completed') {
+          setQrScanned(true);
+          setTimeout(() => {
+            onBalanceUpdate?.(parseFloat(amount));
+            toast({
+              title: "Платеж завершен",
+              description: `Баланс пополнен на ${amount} BYN`,
+            });
+            onClose();
+          }, 2000);
+          return;
+        }
+      } catch (error) {
+        console.log('Error checking payment status:', error);
       }
       
       pollCount++;
@@ -194,13 +203,27 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     const handlePaymentEvent = (event: CustomEvent) => {
       if (event.detail.paymentId === paymentId) {
         setQrScanned(true);
-        setTimeout(() => {
-          onBalanceUpdate?.(parseFloat(amount));
-          toast({
-            title: "Платеж завершен",
-            description: `Баланс пополнен на ${amount} BYN`,
-          });
-          onClose();
+        setTimeout(async () => {
+          // Update user balance in database
+          try {
+            await apiRequest("POST", "/api/update-balance", {
+              amount: parseFloat(amount)
+            });
+            
+            onBalanceUpdate?.(parseFloat(amount));
+            toast({
+              title: "Платеж завершен",
+              description: `Баланс пополнен на ${amount} BYN`,
+            });
+            onClose();
+          } catch (error) {
+            console.error('Failed to update balance:', error);
+            toast({
+              title: "Ошибка",
+              description: "Платеж прошел, но не удалось обновить баланс",
+              variant: "destructive",
+            });
+          }
         }, 2000);
       }
     };

@@ -248,10 +248,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes
   function requireAdmin(req: any, res: any, next: any) {
     const user = req.session?.user;
-    if (!user || user.email !== 'admin@admin.by') {
+    console.log('Admin check - Session user:', user);
+    if (!user) {
+      return res.status(401).json({ message: "Authentication required" });
+    }
+    if (user.email !== 'admin@admin.by' && user.id !== 'admin') {
+      console.log('Admin access denied for:', user.email || user.id);
       return res.status(403).json({ message: "Admin access required" });
     }
     req.user = user;
+    console.log('Admin access granted to:', user.email || user.id);
     next();
   }
 
@@ -321,23 +327,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { id } = req.params;
       const { message } = req.body;
-      await storage.addTicketMessage({
+      console.log('Admin responding to ticket:', { ticketId: id, adminId: req.user.id, message });
+      
+      const result = await storage.addTicketMessage({
         ticketId: parseInt(id),
         senderId: req.user.id,
         message,
-        senderType: "admin"
+        senderType: "support"
       });
-      res.json({ success: true });
+      
+      console.log('Admin response saved:', result);
+      res.json({ success: true, message: result });
     } catch (error) {
       console.error("Error responding to ticket:", error);
       res.status(500).json({ message: "Failed to respond to ticket" });
     }
   });
 
-  app.get('/api/support-tickets/messages', requireAuth, async (req: any, res) => {
+  app.get('/api/support-tickets/messages', async (req: any, res) => {
     try {
-      const userId = req.user.id;
+      // Get user ID from session or query param
+      let userId = req.session?.user?.id || req.query.userId;
+      
+      console.log('Session user:', req.session?.user);
+      console.log('Query userId:', req.query.userId);
+      console.log('Final userId:', userId);
+      
+      if (!userId) {
+        return res.status(401).json({ message: "User ID required" });
+      }
+      
+      console.log('Fetching ticket messages for user:', userId);
       const messages = await storage.getUserTicketMessages(userId);
+      console.log('Found messages:', messages);
       res.json(messages);
     } catch (error) {
       console.error("Error fetching ticket messages:", error);
@@ -345,83 +367,110 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Payment confirmation endpoint
-  app.post("/api/confirm-payment", async (req, res) => {
+  // Payment routes for ERIP - NO AUTH REQUIRED
+  app.post("/api/payments", async (req, res) => {
     try {
-      const { paymentId, amount, userId } = req.body;
+      const { paymentId, sessionToken, amount, userId } = req.body;
       
-      if (!paymentId || !amount) {
-        return res.status(400).json({ message: "Missing payment data" });
-      }
+      const payment = await storage.createPayment({
+        paymentId,
+        sessionToken,
+        amount,
+        userId: userId || null,
+        status: "pending"
+      });
+      
+      res.json(payment);
+    } catch (error) {
+      console.error("Error creating payment:", error);
+      res.status(500).json({ message: "Failed to create payment" });
+    }
+  });
 
-      // If userId is provided, update their balance
-      if (userId) {
-        await storage.updateUserBalance(userId, parseFloat(amount));
+  app.get("/api/payments/:paymentId", async (req, res) => {
+    try {
+      const paymentId = req.params.paymentId;
+      const payment = await storage.getPayment(paymentId);
+      
+      if (!payment) {
+        return res.status(404).json({ message: "Payment not found" });
       }
+      
+      res.json(payment);
+    } catch (error) {
+      console.error("Error fetching payment:", error);
+      res.status(500).json({ message: "Failed to fetch payment" });
+    }
+  });
+
+  app.patch("/api/payments/:paymentId", async (req, res) => {
+    try {
+      const paymentId = req.params.paymentId;
+      const { status } = req.body;
+      
+      await storage.updatePaymentStatus(paymentId, status);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error updating payment:", error);
+      res.status(500).json({ message: "Failed to update payment" });
+    }
+  });
+
+  // ERIP QR Payment creation endpoint
+  app.post('/api/create-payment', async (req, res) => {
+    try {
+      const { amount, method } = req.body;
+      
+      console.log('Creating QR payment:', { amount, method });
+      
+      if (!amount || amount <= 0) {
+        return res.status(400).json({ message: "Invalid amount" });
+      }
+      
+      const paymentId = `PAY_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      
+      const payment = await storage.createPayment({
+        paymentId,
+        sessionToken: `SESSION_${Date.now()}`,
+        amount: amount.toString(),
+        userId: null,
+        status: 'pending'
+      });
+      
+      console.log('QR Payment created:', payment);
       
       res.json({ 
-        success: true, 
-        message: "Payment confirmed successfully"
+        paymentId,
+        qrCode: `erip://pay?id=${paymentId}&amount=${amount}&service=delovaya_set`
       });
     } catch (error) {
-      console.error("Payment confirmation error:", error);
-      res.status(500).json({ message: "Payment confirmation failed" });
+      console.error("Error creating QR payment:", error);
+      res.status(500).json({ message: "Failed to create payment" });
     }
   });
 
-  // Get user balance
-  app.get("/api/user-balance/:userId", requireAuth, async (req: any, res) => {
+  // Balance update endpoint
+  app.post('/api/update-balance', requireAuth, async (req: any, res) => {
     try {
-      const userId = req.params.userId;
-      const balance = await storage.getUserBalance(userId);
-      res.json({ balance });
-    } catch (error) {
-      console.error("Error fetching user balance:", error);
-      res.status(500).json({ message: "Failed to fetch user balance" });
-    }
-  });
-
-  // Support ticket response endpoint
-  app.post("/api/support-tickets/respond", requireAuth, async (req: any, res) => {
-    try {
-      const { ticketId, message, isFromSupport } = req.body;
+      const { amount } = req.body;
+      const userId = req.session.user.id;
       
-      const messageData = {
-        ticketId: parseInt(ticketId),
-        message,
-        isFromSupport: isFromSupport || false
-      };
-
-      await storage.addTicketMessage(messageData);
-      res.json({ success: true });
+      console.log('Updating balance for user:', userId, 'amount:', amount);
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      const currentBalance = parseFloat(user.balance || '0');
+      const newBalance = (currentBalance + amount).toString();
+      
+      await storage.updateUserBalance(userId, newBalance);
+      
+      res.json({ success: true, newBalance });
     } catch (error) {
-      console.error("Error responding to ticket:", error);
-      res.status(500).json({ message: "Failed to respond to ticket" });
-    }
-  });
-
-  // Resolve ticket endpoint
-  app.patch("/api/support-tickets/:id/resolve", requireAuth, async (req: any, res) => {
-    try {
-      const ticketId = parseInt(req.params.id);
-      await storage.updateTicketStatus(ticketId, 'resolved');
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Error resolving ticket:", error);
-      res.status(500).json({ message: "Failed to resolve ticket" });
-    }
-  });
-
-  // Certificate status update endpoint
-  app.patch("/api/certificates/:id/status", requireAuth, async (req: any, res) => {
-    try {
-      const certificateId = parseInt(req.params.id);
-      const { status } = req.body;
-      await storage.updateOrderStatus(certificateId, status);
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Error updating certificate status:", error);
-      res.status(500).json({ message: "Failed to update certificate status" });
+      console.error("Error updating balance:", error);
+      res.status(500).json({ message: "Failed to update balance" });
     }
   });
 

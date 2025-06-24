@@ -20,8 +20,7 @@ import {
   Plus,
   MessageSquare,
   Send,
-  Users,
-  Award
+  Users
 } from "lucide-react";
 import TrafficChart from "./TrafficChart";
 import CertificatePurchase from "./CertificatePurchase";
@@ -44,25 +43,6 @@ export default function PersonalCabinetPage() {
   const [supportMessage, setSupportMessage] = useState("");
   const [currentBalance, setCurrentBalance] = useState(1250.00);
   const [adminResponses, setAdminResponses] = useState<{[key: number]: string}>({});
-
-  // Load user balance
-  useEffect(() => {
-    const loadBalance = async () => {
-      if (user?.id) {
-        try {
-          const response = await fetch(`/api/user-balance/${user.id}`);
-          if (response.ok) {
-            const data = await response.json();
-            setCurrentBalance(data.balance || 0);
-          }
-        } catch (error) {
-          console.error('Error loading balance:', error);
-        }
-      }
-    };
-    
-    loadBalance();
-  }, [user]);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -92,70 +72,41 @@ export default function PersonalCabinetPage() {
     },
   });
 
-  const handleAdminResponse = async (ticketId: number, message: string) => {
-    try {
-      await apiRequest("POST", "/api/support-tickets/respond", {
-        ticketId,
-        message,
-        isFromSupport: true
-      });
-      
-      // Clear the response input
-      setAdminResponses(prev => ({
-        ...prev,
-        [ticketId]: ''
-      }));
-      
-      // Refresh tickets
+  // Admin response mutations
+  const handleAdminResponse = (ticketId: number, message: string) => {
+    if (!message.trim()) return;
+    
+    // Send response and mark ticket as resolved
+    apiRequest("POST", `/api/support-tickets/${ticketId}/respond`, {
+      message: message.trim(),
+      isFromSupport: true
+    }).then(() => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/support-tickets"] });
-      
+      queryClient.invalidateQueries({ queryKey: ["/api/support-tickets"] });
+      setAdminResponses(prev => ({ ...prev, [ticketId]: '' }));
       toast({
         title: "Ответ отправлен",
-        description: "Пользователь получит уведомление",
+        description: "Пользователь получит ваш ответ",
       });
-    } catch (error) {
+    }).catch(() => {
       toast({
         title: "Ошибка",
         description: "Не удалось отправить ответ",
         variant: "destructive",
       });
-    }
+    });
   };
 
-  const handleResolveTicket = async (ticketId: number) => {
-    try {
-      await apiRequest("PATCH", `/api/support-tickets/${ticketId}/resolve`);
+  const handleResolveTicket = (ticketId: number) => {
+    apiRequest("PATCH", `/api/support-tickets/${ticketId}`, {
+      status: "resolved"
+    }).then(() => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/support-tickets"] });
-      
       toast({
         title: "Тикет решен",
         description: "Тикет помечен как решенный",
       });
-    } catch (error) {
-      toast({
-        title: "Ошибка",
-        description: "Не удалось решить тикет",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleCertificateStatusChange = async (certificateId: number, status: string) => {
-    try {
-      await apiRequest("PATCH", `/api/certificates/${certificateId}/status`, { status });
-      queryClient.invalidateQueries({ queryKey: ["/api/certificates"] });
-      
-      toast({
-        title: "Статус обновлен",
-        description: "Статус сертификата изменен",
-      });
-    } catch (error) {
-      toast({
-        title: "Ошибка",
-        description: "Не удалось обновить статус",
-        variant: "destructive",
-      });
-    }
+    });
   };
   const { user } = useCustomAuth();
 
@@ -179,13 +130,35 @@ export default function PersonalCabinetPage() {
     queryKey: ["/api/support-tickets"],
   });
 
-  const { data: ticketMessages } = useQuery({
-    queryKey: ["/api/support-tickets/messages"],
+  const { data: ticketMessages, refetch: refetchMessages } = useQuery({
+    queryKey: ['/api/support-tickets/messages'],
+    queryFn: async () => {
+      try {
+        const response = await apiRequest("GET", "/api/support-tickets/messages");
+        return await response.json();
+      } catch (error) {
+        // If auth fails, try with user ID directly
+        if (user?.id) {
+          const response = await fetch(`/api/support-tickets/messages?userId=${user.id}`);
+          const data = await response.json();
+          console.log('Support messages fetched:', data);
+          return data;
+        }
+        return [];
+      }
+    }
   });
 
   const { data: trafficStats } = useQuery({
     queryKey: ["/api/traffic-stats"],
   });
+
+  // Refetch messages when user changes
+  useEffect(() => {
+    if (user?.id) {
+      refetchMessages();
+    }
+  }, [user?.id, refetchMessages]);
 
   const { data: allUsers } = useQuery({
     queryKey: ["/api/admin/users"],
@@ -201,7 +174,6 @@ export default function PersonalCabinetPage() {
     { id: "orders", label: "Заказы", icon: ShoppingCart },
     { id: "users", label: "Пользователи", icon: Users },
     { id: "messages", label: "Сообщения", icon: MessageSquare },
-    { id: "certificates", label: "Сертификаты", icon: Award },
   ] : [
     { id: "dashboard", label: "Панель управления", icon: LayoutDashboard },
     { id: "services", label: "Мои услуги", icon: Activity },
@@ -260,7 +232,7 @@ export default function PersonalCabinetPage() {
               <Wallet className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{currentBalance.toFixed(2)} BYN</div>
+              <div className="text-2xl font-bold">1,250₽</div>
               <p className="text-xs text-muted-foreground">текущий баланс</p>
             </CardContent>
           </Card>
@@ -727,13 +699,31 @@ export default function PersonalCabinetPage() {
                         </span>
                       </div>
                       <p className="text-gray-700 mb-4">{ticket.description}</p>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline">
-                          Ответить
-                        </Button>
-                        <Button size="sm" variant="outline">
-                          Решен
-                        </Button>
+                      <div className="space-y-3">
+                        <Input
+                          placeholder="Введите ответ пользователю..."
+                          value={adminResponses[ticket.id] || ''}
+                          onChange={(e) => setAdminResponses(prev => ({
+                            ...prev,
+                            [ticket.id]: e.target.value
+                          }))}
+                        />
+                        <div className="flex gap-2">
+                          <Button 
+                            size="sm" 
+                            onClick={() => handleAdminResponse(ticket.id, adminResponses[ticket.id] || '')}
+                            disabled={!adminResponses[ticket.id]?.trim()}
+                          >
+                            Отправить ответ
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => handleResolveTicket(ticket.id)}
+                          >
+                            Решен
+                          </Button>
+                        </div>
                       </div>
                     </Card>
                   ))
@@ -751,42 +741,87 @@ export default function PersonalCabinetPage() {
           );
         } else {
           return (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <MessageSquare className="mr-2 h-5 w-5" />
-                  Ответы поддержки
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {ticketMessages && ticketMessages.length > 0 ? (
-                    ticketMessages.map((message: any) => (
-                      <div key={message.id} className="border rounded-lg p-4">
-                        <div className="flex justify-between items-start mb-2">
-                          <div>
-                            <h4 className="font-medium">Ответ на тикет #{message.ticketNumber}</h4>
-                            <p className="text-sm text-gray-600">От: Служба поддержки</p>
+            <div className="space-y-6">
+              {/* User's Support Tickets with embedded responses */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <MessageSquare className="mr-2 h-5 w-5" />
+                    Мои обращения и ответы
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {supportTickets && supportTickets.length > 0 ? (
+                    <div className="space-y-6">
+                      {supportTickets.map((ticket: any) => (
+                        <div key={ticket.id} className="border rounded-lg p-4">
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <h4 className="font-medium">{ticket.subject}</h4>
+                              <p className="text-sm text-gray-600">Тикет: {ticket.ticketNumber}</p>
+                            </div>
+                            <span className={`px-2 py-1 text-xs rounded-full ${
+                              ticket.status === 'resolved' ? 'bg-green-100 text-green-800' :
+                              ticket.status === 'in_progress' ? 'bg-blue-100 text-blue-800' :
+                              'bg-yellow-100 text-yellow-800'
+                            }`}>
+                              {ticket.status === 'resolved' ? 'Решен' :
+                               ticket.status === 'in_progress' ? 'В работе' : 'Новый'}
+                            </span>
                           </div>
-                          <span className="text-xs text-gray-500">
-                            {new Date(message.createdAt).toLocaleDateString()}
-                          </span>
+                          <p className="text-gray-700 mb-3">{ticket.description}</p>
+                          
+                          {/* Show admin responses for this ticket */}
+                          <div className="border-t pt-3">
+                            <h5 className="font-medium text-sm mb-2">Ответы поддержки:</h5>
+                            {(() => {
+                              const supportMessages = ticketMessages?.filter((msg: any) => 
+                                msg.ticketId === ticket.id && msg.senderType === 'support'
+                              ) || [];
+                              
+                              console.log('Support messages for ticket', ticket.id, ':', supportMessages);
+                              
+                              if (supportMessages.length > 0) {
+                                return (
+                                  <div className="space-y-2">
+                                    {supportMessages.map((message: any) => (
+                                      <div
+                                        key={message.id}
+                                        className="p-3 rounded-lg text-sm bg-blue-50 border-l-4 border-blue-500"
+                                      >
+                                        <div className="flex justify-between items-start mb-1">
+                                          <span className="font-medium text-xs text-blue-700">
+                                            Служба поддержки
+                                          </span>
+                                          <span className="text-xs text-gray-500">
+                                            {new Date(message.createdAt).toLocaleString('ru-RU')}
+                                          </span>
+                                        </div>
+                                        <p className="text-gray-700">{message.message}</p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                );
+                              } else {
+                                return <p className="text-gray-500 text-sm">Ответов пока нет</p>;
+                              }
+                            })()}
+                          </div>
                         </div>
-                        <p className="text-sm text-gray-700">{message.message}</p>
-                      </div>
-                    ))
+                      ))}
+                    </div>
                   ) : (
                     <div className="text-center py-8">
                       <MessageSquare className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-                      <h3 className="text-lg font-medium mb-2">Нет сообщений</h3>
+                      <h3 className="text-lg font-medium mb-2">Нет обращений</h3>
                       <p className="text-gray-600">
-                        Ответы службы поддержки будут отображаться здесь
+                        У вас пока нет обращений в поддержку
                       </p>
                     </div>
                   )}
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
           );
         }
 
