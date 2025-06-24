@@ -17,7 +17,8 @@ import {
   Activity,
   Ticket,
   Check,
-  Plus
+  Plus,
+  MessageSquare
 } from "lucide-react";
 import TrafficChart from "./TrafficChart";
 import CertificatePurchase from "./CertificatePurchase";
