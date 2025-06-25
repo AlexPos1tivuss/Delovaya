@@ -52,7 +52,7 @@ export default function PersonalCabinetPage() {
       const response = await apiRequest("GET", "/api/auth/user");
       return await response.json();
     },
-    enabled: !!user,
+    enabled: !!useCustomAuth().user,
   });
 
   // Update balance when user data changes
@@ -194,38 +194,39 @@ export default function PersonalCabinetPage() {
     enabled: user?.email === "admin@admin.by" && user?.id === "admin",
   });
 
-  const menuItems = [
+  const menuItems = user?.email === "admin@admin.by" && user?.id === "admin" ? [
+    { id: "dashboard", label: "Аналитика", icon: BarChart3 },
+    { id: "users", label: "Пользователи", icon: Users },
+    { id: "orders", label: "Заказы", icon: ShoppingCart },
+    { id: "messages", label: "Сообщения", icon: MessageSquare }
+  ] : [
     { id: "dashboard", label: "Обзор", icon: LayoutDashboard },
     { id: "services", label: "Услуги", icon: ShoppingCart },
     { id: "balance", label: "Баланс", icon: CreditCard },
     { id: "statistics", label: "Аналитика", icon: BarChart3 },
     { id: "certificates", label: "Сертификаты", icon: ShieldCheck },
     { id: "documents", label: "Документы", icon: FileText },
-    { id: "support", label: "Поддержка", icon: Headphones },
-    ...(user?.email === "admin@admin.by" && user?.id === "admin" ? [
-      { id: "users", label: "Пользователи", icon: Users },
-      { id: "messages", label: "Сообщения", icon: MessageSquare }
-    ] : [])
+    { id: "support", label: "Поддержка", icon: Headphones }
   ];
 
   const renderContent = () => {
     switch (activeSection) {
       case "dashboard":
-        return (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-2xl font-bold text-secondary mb-6">Панель управления</h2>
+        if (user?.email === "admin@admin.by" && user?.id === "admin") {
+          return (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-secondary mb-6">Административная панель</h2>
               
-              {/* Stats Cards */}
+              {/* Admin Stats Cards */}
               <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Активные услуги</CardTitle>
-                    <Activity className="h-4 w-4 text-muted-foreground" />
+                    <CardTitle className="text-sm font-medium">Всего пользователей</CardTitle>
+                    <Users className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{userServices?.length || 0}</div>
-                    <p className="text-xs text-muted-foreground">подключено</p>
+                    <div className="text-2xl font-bold">{allUsers?.length || 0}</div>
+                    <p className="text-xs text-muted-foreground">зарегистрировано</p>
                   </CardContent>
                 </Card>
                 
@@ -235,36 +236,91 @@ export default function PersonalCabinetPage() {
                     <ShoppingCart className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{orders?.length || 0}</div>
+                    <div className="text-2xl font-bold">{allOrders?.length || 0}</div>
                     <p className="text-xs text-muted-foreground">всего заказов</p>
                   </CardContent>
                 </Card>
                 
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Тикеты</CardTitle>
+                    <CardTitle className="text-sm font-medium">Тикеты поддержки</CardTitle>
                     <Ticket className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{supportTickets?.length || 0}</div>
+                    <div className="text-2xl font-bold">{allTickets?.length || 0}</div>
                     <p className="text-xs text-muted-foreground">обращений</p>
                   </CardContent>
                 </Card>
                 
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Баланс</CardTitle>
-                    <Wallet className="h-4 w-4 text-muted-foreground" />
+                    <CardTitle className="text-sm font-medium">Активные услуги</CardTitle>
+                    <Activity className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{currentBalance.toFixed(2)} BYN</div>
-                    <p className="text-xs text-muted-foreground">текущий баланс</p>
+                    <div className="text-2xl font-bold">127</div>
+                    <p className="text-xs text-muted-foreground">подключено</p>
                   </CardContent>
                 </Card>
               </div>
             </div>
-          </div>
-        );
+          );
+        } else {
+          return (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-bold text-secondary mb-6">Панель управления</h2>
+                
+                {/* Stats Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Активные услуги</CardTitle>
+                      <Activity className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">{userServices?.length || 0}</div>
+                      <p className="text-xs text-muted-foreground">подключено</p>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Заказы</CardTitle>
+                      <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">{orders?.length || 0}</div>
+                      <p className="text-xs text-muted-foreground">всего заказов</p>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Тикеты</CardTitle>
+                      <Ticket className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">{supportTickets?.length || 0}</div>
+                      <p className="text-xs text-muted-foreground">обращений</p>
+                    </CardContent>
+                  </Card>
+                  
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Баланс</CardTitle>
+                      <Wallet className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">{currentBalance.toFixed(2)} BYN</div>
+                      <p className="text-xs text-muted-foreground">текущий баланс</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          );
+        }
 
       case "statistics":
         return (
@@ -395,6 +451,116 @@ export default function PersonalCabinetPage() {
           </div>
         );
 
+      case "services":
+        return (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-secondary">Мои услуги</h2>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Активные услуги</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {userServices && userServices.length > 0 ? (
+                  <div className="space-y-4">
+                    {userServices.map((service: any) => (
+                      <div key={service.id} className="flex justify-between items-center p-4 border rounded-lg">
+                        <div>
+                          <h3 className="font-medium">{service.name}</h3>
+                          <p className="text-sm text-gray-600">{service.description}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold">{service.price} BYN/мес</p>
+                          <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Активна</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500 mb-4">У вас пока нет активных услуг</p>
+                    <Button onClick={() => window.location.href = '/services'}>
+                      Подключить услуги
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      case "certificates":
+        return (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-secondary">Сертификаты безопасности</h2>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Мои сертификаты</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {certificates && certificates.length > 0 ? (
+                  <div className="space-y-4">
+                    {certificates.map((cert: any) => (
+                      <div key={cert.id} className="flex justify-between items-center p-4 border rounded-lg">
+                        <div>
+                          <h3 className="font-medium">{cert.type}</h3>
+                          <p className="text-sm text-gray-600">Действует до: {new Date(cert.expiresAt).toLocaleDateString()}</p>
+                        </div>
+                        <span className="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Активен</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500 mb-4">У вас пока нет сертификатов</p>
+                    <Button onClick={() => setShowCertificatePurchase(true)}>
+                      Приобрести сертификат
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        );
+
+      case "documents":
+        return (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-secondary">Документы</h2>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>Мои документы</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {documents && documents.length > 0 ? (
+                  <div className="space-y-4">
+                    {documents.map((doc: any) => (
+                      <div key={doc.id} className="flex justify-between items-center p-4 border rounded-lg">
+                        <div>
+                          <h3 className="font-medium">{doc.title}</h3>
+                          <p className="text-sm text-gray-600">Загружен: {new Date(doc.createdAt).toLocaleDateString()}</p>
+                        </div>
+                        <Button variant="outline" size="sm">
+                          Скачать
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-gray-500 mb-4">У вас пока нет документов</p>
+                    <Button onClick={() => setShowDocuments(true)}>
+                      Просмотреть договоры
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        );
+
       case "users":
         if (user?.email === "admin@admin.by" && user?.id === "admin") {
           return (
@@ -506,6 +672,115 @@ export default function PersonalCabinetPage() {
           );
         }
         break;
+
+      case "orders":
+        if (user?.email === "admin@admin.by" && user?.id === "admin") {
+          return (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-secondary">Управление заказами</h2>
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle>Все заказы</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Номер заказа</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Пользователь</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Услуга</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Сумма</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Статус</th>
+                          <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Дата</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {allOrders && allOrders.length > 0 ? (
+                          allOrders.map((order: any) => (
+                            <tr key={order.id}>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.orderNumber}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.user?.email}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.serviceName}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.totalAmount} BYN</td>
+                              <td className="px-6 py-4 whitespace-nowrap">
+                                <span className={`px-2 py-1 rounded text-xs ${
+                                  order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                  order.status === 'processing' ? 'bg-blue-100 text-blue-800' :
+                                  order.status === 'completed' ? 'bg-green-100 text-green-800' :
+                                  'bg-red-100 text-red-800'
+                                }`}>
+                                  {order.status === 'pending' ? 'В ожидании' :
+                                   order.status === 'processing' ? 'В обработке' :
+                                   order.status === 'completed' ? 'Выполнен' : 'Отменен'}
+                                </span>
+                              </td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                {new Date(order.createdAt).toLocaleDateString()}
+                              </td>
+                            </tr>
+                          ))
+                        ) : (
+                          <tr>
+                            <td colSpan={6} className="px-6 py-4 text-center text-gray-500">
+                              Нет заказов
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          );
+        } else {
+          return (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-secondary">Мои заказы</h2>
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle>История заказов</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {orders && orders.length > 0 ? (
+                    <div className="space-y-4">
+                      {orders.map((order: any) => (
+                        <div key={order.id} className="flex justify-between items-center p-4 border rounded-lg">
+                          <div>
+                            <h3 className="font-medium">Заказ #{order.orderNumber}</h3>
+                            <p className="text-sm text-gray-600">{order.serviceName}</p>
+                            <p className="text-xs text-gray-500">{new Date(order.createdAt).toLocaleDateString()}</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-bold">{order.totalAmount} BYN</p>
+                            <span className={`text-xs px-2 py-1 rounded ${
+                              order.status === 'completed' ? 'bg-green-100 text-green-800' :
+                              order.status === 'processing' ? 'bg-blue-100 text-blue-800' :
+                              'bg-yellow-100 text-yellow-800'
+                            }`}>
+                              {order.status === 'completed' ? 'Выполнен' :
+                               order.status === 'processing' ? 'В работе' : 'В ожидании'}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <p className="text-gray-500 mb-4">У вас пока нет заказов</p>
+                      <Button onClick={() => window.location.href = '/services'}>
+                        Оформить заказ
+                      </Button>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          );
+        }
 
       default:
         return (

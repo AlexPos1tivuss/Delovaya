@@ -476,12 +476,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserTicketMessages(userId: string): Promise<any[]> {
+    // Get all tickets for this user
     const userTickets = await db.select().from(supportTickets).where(eq(supportTickets.userId, userId));
     const ticketIds = userTickets.map(t => t.id);
     
     if (ticketIds.length === 0) return [];
     
-    // Get support messages for user's tickets
+    // Get ALL messages (both user and support) for user's tickets
     const messages = await db.select({
       id: ticketMessages.id,
       message: ticketMessages.message,
@@ -492,10 +493,10 @@ export class DatabaseStorage implements IStorage {
     })
     .from(ticketMessages)
     .innerJoin(supportTickets, eq(ticketMessages.ticketId, supportTickets.id))
-    .where(eq(ticketMessages.senderType, 'support'));
+    .where(inArray(ticketMessages.ticketId, ticketIds))
+    .orderBy(desc(ticketMessages.createdAt));
     
-    // Filter for user's tickets
-    return messages.filter(msg => ticketIds.includes(msg.ticketId));
+    return messages;
   }
 }
 
