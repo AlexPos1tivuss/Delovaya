@@ -155,3 +155,11 @@ Changelog:
   - Fixed admin response system - messages now saved to database and displayed to users
   - Added fallback authentication for ticket messages to ensure users see admin responses
   - Database contains working ticket messages with proper admin responses
+- June 25, 2025. Final system improvements and bug fixes:
+  - Added ChatBot component to support page for consistent user experience
+  - Converted all currency displays to BYN throughout the system
+  - Fixed balance persistence after page refresh by fetching user data from database
+  - Implemented real-time payment processing with database balance updates
+  - Fixed admin message saving to database with proper sender identification
+  - Removed duplicate case statements and syntax errors in PersonalCabinetPage
+  - Enhanced traffic statistics with 20-71 Mbps range and real-time monitoring
