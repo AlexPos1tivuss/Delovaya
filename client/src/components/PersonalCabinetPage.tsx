@@ -46,6 +46,20 @@ export default function PersonalCabinetPage() {
   const handleBalanceUpdate = (newBalance: number) => {
     setCurrentBalance(newBalance);
   };
+
+  // Fetch user data to get current balance
+  const { data: userData } = useQuery({
+    queryKey: ["/api/auth/user"],
+    queryFn: async () => {
+      const response = await apiRequest("GET", "/api/auth/user");
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (data?.balance) {
+        setCurrentBalance(parseFloat(data.balance));
+      }
+    }
+  });
   const [adminResponses, setAdminResponses] = useState<{[key: number]: string}>({});
   
   const { toast } = useToast();
@@ -236,7 +250,7 @@ export default function PersonalCabinetPage() {
               <Wallet className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">1,250₽</div>
+              <div className="text-2xl font-bold">{currentBalance.toFixed(2)} BYN</div>
               <p className="text-xs text-muted-foreground">текущий баланс</p>
             </CardContent>
           </Card>
@@ -869,11 +883,6 @@ export default function PersonalCabinetPage() {
             <TrafficChart />
           </div>
         );
-
-      case "support":
-        return (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-secondary">Техническая поддержка</h2>
             
             {/* Contact Info */}
             <Card>

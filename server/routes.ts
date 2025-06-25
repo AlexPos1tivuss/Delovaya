@@ -329,14 +329,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const { message } = req.body;
       console.log('Admin responding to ticket:', { ticketId: id, adminId: req.user.id, message });
       
+      // Ensure the admin user ID is correctly used
+      const adminId = req.session?.user?.id || req.user?.id || 'admin';
+      
       const result = await storage.addTicketMessage({
         ticketId: parseInt(id),
-        senderId: req.user.id,
+        senderId: adminId,
         message,
         senderType: "support"
       });
       
       console.log('Admin response saved:', result);
+      
+      // Update ticket status to responded
+      await storage.updateTicketStatus(parseInt(id), "responded");
+      
       res.json({ success: true, message: result });
     } catch (error) {
       console.error("Error responding to ticket:", error);

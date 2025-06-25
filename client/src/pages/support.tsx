@@ -3,6 +3,7 @@ import Navigation from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MessageCircle, X } from "lucide-react";
+import ChatBot from "@/components/ChatBot";
 
 export default function SupportPage() {
   const [messages, setMessages] = useState([
@@ -196,6 +197,9 @@ export default function SupportPage() {
           </div>
         </div>
       </section>
+      
+      {/* Chat Bot */}
+      <ChatBot />
     </div>
   );
 }
