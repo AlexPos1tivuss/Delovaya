@@ -163,3 +163,10 @@ Changelog:
   - Fixed admin message saving to database with proper sender identification
   - Removed duplicate case statements and syntax errors in PersonalCabinetPage
   - Enhanced traffic statistics with 20-71 Mbps range and real-time monitoring
+- June 25, 2025. Critical admin panel and user experience fixes:
+  - Fixed admin@admin.by interface to show 4 special admin tabs (Analytics, Users, Orders, Messages)
+  - Restored user message display functionality - users now see admin responses correctly
+  - Enhanced admin orders section with user email, service details, and status management
+  - Added certificate orders to admin panel view (CERT-xxx format)
+  - Implemented order status change functionality for administrators
+  - Fixed message invalidation to update user interface after admin responses
