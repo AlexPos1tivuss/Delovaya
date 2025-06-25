@@ -94,9 +94,62 @@ export default function TrafficChart({ data }: TrafficChartProps) {
     { name: 'Исходящий трафик', value: totalStats.totalOutgoing, color: '#2699FB' },
   ];
 
+  // Real-time chart data for current speed display
+  const realtimeChartData = useMemo(() => {
+    return speedHistory.map((speed, index) => ({
+      time: `${index}s ago`,
+      speed: speed,
+    })).reverse();
+  }, [speedHistory]);
+
   if (!data || data.length === 0) {
     return (
       <div className="space-y-6">
+        {/* Real-time Speed Monitor */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center text-lg">
+              <Activity className="w-5 h-5 mr-2 text-green-500" />
+              Скорость соединения в реальном времени
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              <div className="text-center">
+                <div className="text-4xl font-bold text-primary mb-2">
+                  {currentSpeed.toFixed(1)} <span className="text-lg">Мбит/с</span>
+                </div>
+                <div className="text-sm text-gray-600">Текущая скорость загрузки</div>
+              </div>
+              
+              {speedHistory.length > 5 && (
+                <ResponsiveContainer width="100%" height={150}>
+                  <LineChart data={realtimeChartData}>
+                    <Line 
+                      type="monotone" 
+                      dataKey="speed" 
+                      stroke="#00C4B3" 
+                      strokeWidth={2}
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <YAxis 
+                      domain={[45, 75]} 
+                      tick={{ fontSize: 12 }}
+                      label={{ value: 'Мбит/с', angle: -90, position: 'insideLeft' }}
+                    />
+                    <XAxis dataKey="time" tick={{ fontSize: 10 }} />
+                    <Tooltip 
+                      formatter={(value: number) => [`${value.toFixed(1)} Мбит/с`, 'Скорость']}
+                      labelStyle={{ fontSize: '12px' }}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Stats Cards */}
         <div className="grid lg:grid-cols-2 gap-6">
           <Card>

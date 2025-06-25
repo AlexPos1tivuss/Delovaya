@@ -42,6 +42,10 @@ export default function PersonalCabinetPage() {
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
   const [currentBalance, setCurrentBalance] = useState(1250.00);
+
+  const handleBalanceUpdate = (newBalance: number) => {
+    setCurrentBalance(newBalance);
+  };
   const [adminResponses, setAdminResponses] = useState<{[key: number]: string}>({});
   
   const { toast } = useToast();
@@ -855,6 +859,14 @@ export default function PersonalCabinetPage() {
                 </CardContent>
               </Card>
             </div>
+          </div>
+        );
+
+      case "analytics":
+        return (
+          <div className="space-y-6">
+            <h2 className="text-2xl font-bold text-secondary">Аналитика и статистика</h2>
+            <TrafficChart />
           </div>
         );
 

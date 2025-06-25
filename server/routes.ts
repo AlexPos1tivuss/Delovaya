@@ -416,36 +416,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ERIP QR Payment creation endpoint
-  app.post('/api/create-payment', async (req, res) => {
+  // Payment processing endpoint
+  app.post('/api/payments/process', requireAuth, async (req: any, res) => {
     try {
-      const { amount, method } = req.body;
-      
-      console.log('Creating QR payment:', { amount, method });
-      
-      if (!amount || amount <= 0) {
-        return res.status(400).json({ message: "Invalid amount" });
+      const { amount, cardData } = req.body;
+      const userId = req.user.id;
+
+      // Simulate payment processing delay
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Get current user balance
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
       }
-      
-      const paymentId = `PAY_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-      
-      const payment = await storage.createPayment({
-        paymentId,
-        sessionToken: `SESSION_${Date.now()}`,
-        amount: amount.toString(),
-        userId: null,
-        status: 'pending'
-      });
-      
-      console.log('QR Payment created:', payment);
-      
-      res.json({ 
-        paymentId,
-        qrCode: `erip://pay?id=${paymentId}&amount=${amount}&service=delovaya_set`
+
+      const currentBalance = parseFloat(user.balance || '0');
+      const newBalance = currentBalance + amount;
+
+      // Update user balance in database
+      await storage.updateUserBalance(userId, newBalance.toString());
+
+      res.json({
+        success: true,
+        transactionId: `tx_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        amount: amount,
+        newBalance: newBalance
       });
     } catch (error) {
-      console.error("Error creating QR payment:", error);
-      res.status(500).json({ message: "Failed to create payment" });
+      console.error("Error processing payment:", error);
+      res.status(500).json({ message: "Failed to process payment" });
     }
   });
 
