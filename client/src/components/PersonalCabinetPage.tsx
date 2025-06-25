@@ -105,7 +105,6 @@ export default function PersonalCabinetPage() {
         [ticketId]: ''
       }));
       queryClient.invalidateQueries({ queryKey: ["/api/admin/support-tickets"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/support-tickets/messages"] });
       toast({
         title: "Ответ отправлен",
         description: "Ваш ответ сохранен в системе",
@@ -127,23 +126,6 @@ export default function PersonalCabinetPage() {
         description: "Тикет помечен как решенный",
       });
     });
-  };
-
-  const handleOrderStatusChange = async (orderId: number, newStatus: string) => {
-    try {
-      await apiRequest("PATCH", `/api/admin/orders/${orderId}`, { status: newStatus });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/orders"] });
-      toast({
-        title: "Статус обновлен",
-        description: "Статус заказа успешно изменен",
-      });
-    } catch (error) {
-      toast({
-        title: "Ошибка",
-        description: "Не удалось изменить статус заказа",
-        variant: "destructive",
-      });
-    }
   };
   const { user } = useCustomAuth();
 
@@ -719,20 +701,20 @@ export default function PersonalCabinetPage() {
                           allOrders.map((order: any) => (
                             <tr key={order.id}>
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.orderNumber}</td>
-                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.userEmail || 'Неизвестно'}</td>
+                              <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.user?.email}</td>
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.serviceName}</td>
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{order.totalAmount} BYN</td>
                               <td className="px-6 py-4 whitespace-nowrap">
-                                <select 
-                                  value={order.status}
-                                  onChange={(e) => handleOrderStatusChange(order.id, e.target.value)}
-                                  className="px-2 py-1 rounded text-xs border"
-                                >
-                                  <option value="pending">В ожидании</option>
-                                  <option value="processing">В обработке</option>
-                                  <option value="completed">Выполнен</option>
-                                  <option value="cancelled">Отменен</option>
-                                </select>
+                                <span className={`px-2 py-1 rounded text-xs ${
+                                  order.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                  order.status === 'processing' ? 'bg-blue-100 text-blue-800' :
+                                  order.status === 'completed' ? 'bg-green-100 text-green-800' :
+                                  'bg-red-100 text-red-800'
+                                }`}>
+                                  {order.status === 'pending' ? 'В ожидании' :
+                                   order.status === 'processing' ? 'В обработке' :
+                                   order.status === 'completed' ? 'Выполнен' : 'Отменен'}
+                                </span>
                               </td>
                               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                                 {new Date(order.createdAt).toLocaleDateString()}

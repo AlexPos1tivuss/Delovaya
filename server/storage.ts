@@ -434,42 +434,8 @@ export class DatabaseStorage implements IStorage {
     };
   }
 
-  async getAllOrders(): Promise<any[]> {
-    // Get regular orders with user email information
-    const regularOrders = await db
-      .select({
-        id: orders.id,
-        orderNumber: orders.orderNumber,
-        userId: orders.userId,
-        serviceName: orders.serviceName,
-        totalAmount: orders.totalAmount,
-        status: orders.status,
-        createdAt: orders.createdAt,
-        userEmail: users.email,
-        userName: users.firstName
-      })
-      .from(orders)
-      .leftJoin(users, eq(orders.userId, users.id))
-      .orderBy(desc(orders.createdAt));
-    
-    // Also get certificate orders
-    const certificateOrders = await db
-      .select({
-        id: certificates.id,
-        orderNumber: sql<string>`'CERT-' || ${certificates.id}`,
-        userId: certificates.userId,
-        serviceName: certificates.type,
-        totalAmount: sql<string>`'50.00'`,
-        status: sql<string>`'completed'`,
-        createdAt: certificates.createdAt,
-        userEmail: users.email,
-        userName: users.firstName
-      })
-      .from(certificates)
-      .leftJoin(users, eq(certificates.userId, users.id))
-      .orderBy(desc(certificates.createdAt));
-    
-    return [...regularOrders, ...certificateOrders];
+  async getAllOrders(): Promise<Order[]> {
+    return await db.select().from(orders).orderBy(desc(orders.createdAt));
   }
 
   async getAllUsers(): Promise<User[]> {
