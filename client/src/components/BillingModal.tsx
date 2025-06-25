@@ -1,15 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
-import { CreditCard, Building2, X, Wallet, QrCode, CheckCircle, Smartphone } from "lucide-react";
-import QRCode from 'qrcode';
+import { CreditCard, X, CheckCircle } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 
 interface BillingModalProps {
   onClose: () => void;
@@ -18,7 +16,6 @@ interface BillingModalProps {
 
 export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalProps) {
   const [amount, setAmount] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("card");
   const [isProcessing, setIsProcessing] = useState(false);
   const [cardData, setCardData] = useState({
     number: "",
@@ -32,83 +29,121 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
     cvv: "",
     holder: ""
   });
-  const [showQR, setShowQR] = useState(false);
-  const [qrScanned, setQrScanned] = useState(false);
-  const [qrCodeDataUrl, setQrCodeDataUrl] = useState("");
-  const [paymentUrl, setPaymentUrl] = useState("");
-  const [paymentId, setPaymentId] = useState("");
   const { toast } = useToast();
 
   const paymentMutation = useMutation({
     mutationFn: async (paymentData: any) => {
-      // Simulate payment processing
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      return { 
-        success: true, 
-        transactionId: Math.random().toString(36).substr(2, 9),
-        amount: paymentData.amount
-      };
+      const response = await apiRequest("POST", "/api/payments/process", paymentData);
+      return response.json();
     },
     onSuccess: (data) => {
-      toast({
-        title: "Платеж успешно проведен",
-        description: `Средства зачислены на счет. ID транзакции: ${data.transactionId}`,
-      });
-      
-      // Update balance if callback provided
-      if (onBalanceUpdate) {
-        onBalanceUpdate(data.amount);
+      if (data.success) {
+        onBalanceUpdate?.(data.newBalance);
+        toast({
+          title: "Платеж успешно выполнен",
+          description: `Баланс пополнен на ${amount} BYN`,
+        });
+        onClose();
       }
-      
-      onClose();
     },
-    onError: (error) => {
+    onError: (error: any) => {
       toast({
         title: "Ошибка платежа",
-        description: "Не удалось провести платеж. Попробуйте снова.",
+        description: error.message || "Произошла ошибка при обработке платежа",
         variant: "destructive",
       });
     },
   });
 
-  const handlePayment = () => {
-    if (!paymentMethod || !amount) {
-      toast({
-        title: "Ошибка",
-        description: "Выберите способ оплаты и укажите сумму",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (parseFloat(amount) <= 0) {
-      toast({
-        title: "Ошибка",
-        description: "Сумма должна быть больше 0",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (paymentMethod === "card") {
-      if (!cardData.cardNumber || !cardData.expiryDate || !cardData.cvv || !cardData.cardHolder) {
-        toast({
-          title: "Ошибка",
-          description: "Заполните все данные карты",
-          variant: "destructive",
-        });
-        return;
+  // Luhn algorithm for card validation
+  const validateCardNumber = (number: string) => {
+    const cleanNumber = number.replace(/\D/g, '');
+    if (cleanNumber.length < 13 || cleanNumber.length > 19) return false;
+    
+    let sum = 0;
+    let shouldDouble = false;
+    
+    for (let i = cleanNumber.length - 1; i >= 0; i--) {
+      let digit = parseInt(cleanNumber.charAt(i), 10);
+      
+      if (shouldDouble) {
+        digit *= 2;
+        if (digit > 9) digit -= 9;
       }
+      
+      sum += digit;
+      shouldDouble = !shouldDouble;
     }
-
-    paymentMutation.mutate({
-      method: paymentMethod,
-      amount: parseFloat(amount),
-      cardData: paymentMethod === "card" ? cardData : null
-    });
+    
+    return (sum % 10) === 0;
   };
 
-  const openERIP = async () => {
+  const validateExpiry = (expiry: string) => {
+    const match = expiry.match(/^(\d{2})\/(\d{2})$/);
+    if (!match) return false;
+    
+    const month = parseInt(match[1], 10);
+    const year = parseInt(match[2], 10) + 2000;
+    
+    if (month < 1 || month > 12) return false;
+    
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth() + 1;
+    
+    return year > currentYear || (year === currentYear && month >= currentMonth);
+  };
+
+  const validateCVV = (cvv: string) => {
+    return /^\d{3,4}$/.test(cvv);
+  };
+
+  const handleCardDataChange = (field: keyof typeof cardData, value: string) => {
+    let formattedValue = value;
+    
+    if (field === 'number') {
+      formattedValue = value.replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+    } else if (field === 'expiry') {
+      formattedValue = value.replace(/\D/g, '').replace(/(\d{2})(\d{2})/, '$1/$2').substr(0, 5);
+    } else if (field === 'cvv') {
+      formattedValue = value.replace(/\D/g, '').substr(0, 4);
+    }
+    
+    setCardData(prev => ({ ...prev, [field]: formattedValue }));
+    
+    // Clear errors on change
+    setCardErrors(prev => ({ ...prev, [field]: "" }));
+  };
+
+  const validateForm = () => {
+    const errors = { number: "", expiry: "", cvv: "", holder: "" };
+    let isValid = true;
+
+    if (!validateCardNumber(cardData.number)) {
+      errors.number = "Неверный номер карты";
+      isValid = false;
+    }
+
+    if (!validateExpiry(cardData.expiry)) {
+      errors.expiry = "Неверная дата истечения";
+      isValid = false;
+    }
+
+    if (!validateCVV(cardData.cvv)) {
+      errors.cvv = "Неверный CVV код";
+      isValid = false;
+    }
+
+    if (!cardData.holder.trim()) {
+      errors.holder = "Введите имя держателя карты";
+      isValid = false;
+    }
+
+    setCardErrors(errors);
+    return isValid;
+  };
+
+  const handleSubmit = () => {
     if (!amount || parseFloat(amount) <= 0) {
       toast({
         title: "Ошибка",
@@ -118,123 +153,16 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
       return;
     }
 
-    // Generate unique payment ID and URL
-    const newPaymentId = `pay_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-    const sessionToken = Math.random().toString(36).substr(2, 15);
-    const newPaymentUrl = `${window.location.origin}/payment-success?id=${newPaymentId}&amount=${amount}&session=${sessionToken}`;
-    
-    try {
-      // Create payment record in database
-      await apiRequest("POST", "/api/payments", {
-        paymentId: newPaymentId,
-        sessionToken,
-        amount,
-        userId: null // For anonymous payments
-      });
-
-      setPaymentId(newPaymentId);
-      setPaymentUrl(newPaymentUrl);
-
-      // Generate QR code
-      const qrDataUrl = await QRCode.toDataURL(newPaymentUrl, {
-        width: 256,
-        margin: 2,
-        color: {
-          dark: '#000000',
-          light: '#FFFFFF'
-        }
-      });
-      
-      setQrCodeDataUrl(qrDataUrl);
-      setShowQR(true);
-      
-      // Start polling for payment completion
-      pollForPayment(newPaymentId);
-    } catch (error) {
-      toast({
-        title: "Ошибка",
-        description: "Не удалось создать платеж",
-        variant: "destructive",
-      });
+    if (!validateForm()) {
+      return;
     }
-  };
 
-  const pollForPayment = (paymentId: string) => {
-    let pollCount = 0;
-    const maxPolls = 150; // 5 minutes max polling
+    setIsProcessing(true);
     
-    const checkPayment = async () => {
-      try {
-        // Check payment status from server
-        const response = await apiRequest("GET", `/api/payments/${paymentId}`);
-        const payment = await response.json();
-        
-        if (payment.status === 'completed') {
-          setQrScanned(true);
-          setTimeout(() => {
-            onBalanceUpdate?.(parseFloat(amount));
-            toast({
-              title: "Платеж завершен",
-              description: `Баланс пополнен на ${amount} BYN`,
-            });
-            onClose();
-          }, 2000);
-          return;
-        }
-      } catch (error) {
-        console.log('Error checking payment status:', error);
-      }
-      
-      pollCount++;
-      if (pollCount < maxPolls) {
-        // Continue polling every 2 seconds
-        setTimeout(checkPayment, 2000);
-      } else {
-        // Stop polling after 5 minutes
-        toast({
-          title: "Время ожидания истекло",
-          description: "Проверьте статус платежа в истории операций",
-          variant: "destructive",
-        });
-      }
-    };
-    
-    // Also listen for custom payment events (for better mobile support)
-    const handlePaymentEvent = (event: CustomEvent) => {
-      if (event.detail.paymentId === paymentId) {
-        setQrScanned(true);
-        setTimeout(async () => {
-          // Update user balance in database
-          try {
-            await apiRequest("POST", "/api/update-balance", {
-              amount: parseFloat(amount)
-            });
-            
-            onBalanceUpdate?.(parseFloat(amount));
-            toast({
-              title: "Платеж завершен",
-              description: `Баланс пополнен на ${amount} BYN`,
-            });
-            onClose();
-          } catch (error) {
-            console.error('Failed to update balance:', error);
-            toast({
-              title: "Ошибка",
-              description: "Платеж прошел, но не удалось обновить баланс",
-              variant: "destructive",
-            });
-          }
-        }, 2000);
-      }
-    };
-    
-    window.addEventListener('paymentCompleted', handlePaymentEvent as EventListener);
-    checkPayment();
-    
-    // Cleanup event listener
-    return () => {
-      window.removeEventListener('paymentCompleted', handlePaymentEvent as EventListener);
-    };
+    paymentMutation.mutate({
+      amount: parseFloat(amount),
+      cardData: cardData
+    });
   };
 
   return (
@@ -285,194 +213,110 @@ export default function BillingModal({ onClose, onBalanceUpdate }: BillingModalP
             </CardContent>
           </Card>
 
-          {/* Payment Method Selection */}
+          {/* Card Payment Form */}
           <Card>
             <CardHeader>
-              <CardTitle>Способ оплаты</CardTitle>
+              <CardTitle className="flex items-center">
+                <CreditCard className="w-5 h-5 mr-2" />
+                Оплата банковской картой
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
-                <div className="space-y-4">
-                  {/* ERIP */}
-                  <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                    <RadioGroupItem value="erip" id="erip" />
-                    <Label htmlFor="erip" className="flex-1 cursor-pointer">
-                      <div className="flex items-center">
-                        <Smartphone className="w-6 h-6 text-blue-600 mr-3" />
-                        <div>
-                          <div className="font-medium">ЕРИП</div>
-                          <div className="text-sm text-gray-600">Оплата через банковские приложения</div>
-                        </div>
-                      </div>
-                    </Label>
-                  </div>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="cardNumber">Номер карты</Label>
+                  <Input
+                    id="cardNumber"
+                    placeholder="1234 5678 9012 3456"
+                    value={cardData.number}
+                    onChange={(e) => handleCardDataChange('number', e.target.value)}
+                    maxLength={19}
+                  />
+                  {cardErrors.number && (
+                    <p className="text-sm text-red-500 mt-1">{cardErrors.number}</p>
+                  )}
+                </div>
 
-                  {/* Bank Card */}
-                  <div className="flex items-center space-x-3 p-4 border rounded-lg hover:bg-gray-50 cursor-pointer">
-                    <RadioGroupItem value="card" id="card" />
-                    <Label htmlFor="card" className="flex-1 cursor-pointer">
-                      <div className="flex items-center">
-                        <CreditCard className="w-6 h-6 text-green-600 mr-3" />
-                        <div>
-                          <div className="font-medium">Банковская карта</div>
-                          <div className="text-sm text-gray-600">Visa, MasterCard, Белкарт</div>
-                        </div>
-                      </div>
-                    </Label>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="expiry">Срок действия</Label>
+                    <Input
+                      id="expiry"
+                      placeholder="MM/YY"
+                      value={cardData.expiry}
+                      onChange={(e) => handleCardDataChange('expiry', e.target.value)}
+                      maxLength={5}
+                    />
+                    {cardErrors.expiry && (
+                      <p className="text-sm text-red-500 mt-1">{cardErrors.expiry}</p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor="cvv">CVV</Label>
+                    <Input
+                      id="cvv"
+                      placeholder="123"
+                      value={cardData.cvv}
+                      onChange={(e) => handleCardDataChange('cvv', e.target.value)}
+                      maxLength={4}
+                      type="password"
+                    />
+                    {cardErrors.cvv && (
+                      <p className="text-sm text-red-500 mt-1">{cardErrors.cvv}</p>
+                    )}
                   </div>
                 </div>
-              </RadioGroup>
+
+                <div>
+                  <Label htmlFor="holder">Имя держателя карты</Label>
+                  <Input
+                    id="holder"
+                    placeholder="IVAN PETROV"
+                    value={cardData.holder}
+                    onChange={(e) => handleCardDataChange('holder', e.target.value.toUpperCase())}
+                  />
+                  {cardErrors.holder && (
+                    <p className="text-sm text-red-500 mt-1">{cardErrors.holder}</p>
+                  )}
+                </div>
+              </div>
             </CardContent>
           </Card>
 
-          {/* Card Details Form */}
-          {paymentMethod === "card" && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Данные банковской карты</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="cardNumber">Номер карты</Label>
-                    <Input
-                      id="cardNumber"
-                      placeholder="1234 5678 9012 3456"
-                      value={cardData.cardNumber}
-                      onChange={(e) => setCardData(prev => ({ ...prev, cardNumber: e.target.value }))}
-                      maxLength={19}
-                    />
-                  </div>
-                  
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <Label htmlFor="expiryDate">Срок действия</Label>
-                      <Input
-                        id="expiryDate"
-                        placeholder="MM/YY"
-                        value={cardData.expiryDate}
-                        onChange={(e) => setCardData(prev => ({ ...prev, expiryDate: e.target.value }))}
-                        maxLength={5}
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="cvv">CVV</Label>
-                      <Input
-                        id="cvv"
-                        placeholder="123"
-                        value={cardData.cvv}
-                        onChange={(e) => setCardData(prev => ({ ...prev, cvv: e.target.value }))}
-                        maxLength={3}
-                        type="password"
-                      />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <Label htmlFor="cardHolder">Имя держателя карты</Label>
-                    <Input
-                      id="cardHolder"
-                      placeholder="IVAN IVANOV"
-                      value={cardData.cardHolder}
-                      onChange={(e) => setCardData(prev => ({ ...prev, cardHolder: e.target.value.toUpperCase() }))}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
           {/* Payment Button */}
-          <div className="flex justify-end space-x-4">
+          <div className="flex justify-end space-x-3">
             <Button variant="outline" onClick={onClose}>
               Отмена
             </Button>
-            {paymentMethod === "erip" ? (
-              <Button 
-                onClick={openERIP}
-                disabled={!amount || parseFloat(amount) <= 0}
-              >
-                <Smartphone className="w-4 h-4 mr-2" />
-                Показать QR код
-              </Button>
-            ) : (
-              <Button
-                onClick={handlePayment}
-                disabled={paymentMutation.isPending || !paymentMethod || !amount}
-              >
-                <CreditCard className="w-4 h-4 mr-2" />
-                {paymentMutation.isPending ? "Обработка..." : `Оплатить ${amount || "0"} BYN`}
-              </Button>
-            )}
+            <Button 
+              onClick={handleSubmit}
+              disabled={paymentMutation.isPending || isProcessing}
+              className="min-w-[120px]"
+            >
+              {paymentMutation.isPending || isProcessing ? (
+                <div className="flex items-center">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Обработка...
+                </div>
+              ) : (
+                `Оплатить ${amount ? parseFloat(amount).toFixed(2) : '0.00'} BYN`
+              )}
+            </Button>
           </div>
 
           {/* Security Notice */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <div className="text-sm text-gray-600">
-              <div className="font-medium mb-2">Безопасность платежей:</div>
-              <ul className="space-y-1">
-                <li>• Все платежи защищены SSL-шифрованием</li>
-                <li>• Данные карт не сохраняются на наших серверах</li>
-                <li>• Средства зачисляются на баланс в течение 5 минут</li>
-              </ul>
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div className="flex items-center mb-2">
+              <CheckCircle className="w-5 h-5 text-green-600 mr-2" />
+              <span className="font-medium text-green-800">Безопасная оплата</span>
             </div>
+            <ul className="text-sm text-green-700 space-y-1">
+              <li>• Все платежи защищены SSL-шифрованием</li>
+              <li>• Данные карт не сохраняются на наших серверах</li>
+              <li>• Средства зачисляются на баланс в течение 5 минут</li>
+            </ul>
           </div>
         </div>
-
-        {/* QR Code Modal */}
-        {showQR && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-              <div className="text-center mb-4">
-                <h3 className="font-bold text-lg">Оплата через ЕРИП</h3>
-              </div>
-              <div className="space-y-6">
-                <div className="text-center">
-                  <div className="w-64 h-64 bg-white border-2 border-gray-300 rounded-lg flex items-center justify-center mx-auto mb-4 overflow-hidden">
-                    {qrScanned ? (
-                      <CheckCircle className="w-24 h-24 text-green-500" />
-                    ) : qrCodeDataUrl ? (
-                      <img 
-                        src={qrCodeDataUrl} 
-                        alt="QR Code for payment" 
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <QrCode className="w-24 h-24 text-gray-400" />
-                    )}
-                  </div>
-                  <p className="text-sm text-gray-600 mb-2">
-                    {qrScanned ? "Платеж обработан!" : "Отсканируйте QR-код в приложении банка"}
-                  </p>
-                  <p className="text-xs text-gray-500 mb-3">
-                    Сумма к оплате: {amount} BYN
-                  </p>
-                  {!qrScanned && paymentUrl && (
-                    <div className="space-y-2">
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => window.open(paymentUrl, '_blank')}
-                        className="text-xs w-full"
-                      >
-                        Открыть ссылку для оплаты
-                      </Button>
-                      <p className="text-xs text-gray-400">
-                        Или скопируйте ссылку: <br/>
-                        <span className="break-all font-mono text-blue-600">{paymentUrl}</span>
-                      </p>
-                    </div>
-                  )}
-                </div>
-                <div className="text-center">
-                  <Button onClick={() => setShowQR(false)} variant="outline">
-                    {qrScanned ? "Закрыть" : "Отмена"}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </DialogContent>
     </Dialog>
   );

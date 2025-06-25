@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   LineChart, 
@@ -14,7 +14,7 @@ import {
   Pie,
   Cell
 } from "recharts";
-import { BarChart3, TrendingUp, Download, Upload } from "lucide-react";
+import { BarChart3, TrendingUp, Download, Upload, Activity } from "lucide-react";
 
 interface TrafficData {
   id: number;
@@ -32,6 +32,19 @@ interface TrafficChartProps {
 }
 
 export default function TrafficChart({ data }: TrafficChartProps) {
+  const [currentSpeed, setCurrentSpeed] = useState(0);
+  const [speedHistory, setSpeedHistory] = useState<number[]>([]);
+
+  // Real-time speed simulation
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const newSpeed = Math.random() * 20 + 51; // 51-71 Mbit/s range
+      setCurrentSpeed(newSpeed);
+      setSpeedHistory(prev => [...prev.slice(-29), newSpeed]); // Keep last 30 values
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
   const chartData = useMemo(() => {
     if (!data || data.length === 0) {
       // Generate sample data for demonstration when no real data is available
@@ -44,8 +57,8 @@ export default function TrafficChart({ data }: TrafficChartProps) {
           date: date.toLocaleDateString('ru-RU', { month: 'short', day: 'numeric' }),
           incoming: Math.random() * 50 + 100,
           outgoing: Math.random() * 30 + 50,
-          peakSpeed: Math.random() * 200 + 600,
-          averageSpeed: Math.random() * 100 + 300,
+          peakSpeed: Math.random() * 20 + 51, // 20-71 Mbit/s range
+          averageSpeed: Math.random() * 20 + 30, // 30-50 Mbit/s range
         });
       }
       return sampleData;
