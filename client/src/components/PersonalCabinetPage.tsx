@@ -862,7 +862,7 @@ export default function PersonalCabinetPage() {
           </div>
         );
 
-      case "analytics":
+      case "statistics":
         return (
           <div className="space-y-6">
             <h2 className="text-2xl font-bold text-secondary">Аналитика и статистика</h2>
@@ -1076,7 +1076,7 @@ export default function PersonalCabinetPage() {
         {showBilling && (
           <BillingModal 
             onClose={() => setBilling(false)} 
-            onBalanceUpdate={(amount) => setCurrentBalance(prev => prev + amount)}
+            onBalanceUpdate={handleBalanceUpdate}
           />
         )}
 
