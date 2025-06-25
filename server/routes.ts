@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
+import { supportTickets, ticketMessages } from "@shared/schema";
+import { eq, desc, inArray } from "drizzle-orm";
 import "./types";
 import { 
   insertOrderSchema, 
@@ -351,21 +354,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/support-tickets/messages', async (req: any, res) => {
+  app.get('/api/support-tickets/messages', requireAuth, async (req: any, res) => {
     try {
-      // Get user ID from session or query param
-      let userId = req.session?.user?.id || req.query.userId;
+      const userId = req.user.id;
+      console.log('Fetching ticket messages for user:', userId);
       
-      console.log('Session user:', req.session?.user);
-      console.log('Query userId:', req.query.userId);
-      console.log('Final userId:', userId);
+      // Get all tickets for this user
+      const userTickets = await storage.getSupportTickets(userId);
+      const ticketIds = userTickets.map(t => t.id);
       
-      if (!userId) {
-        return res.status(401).json({ message: "User ID required" });
+      if (ticketIds.length === 0) {
+        return res.json([]);
       }
       
-      console.log('Fetching ticket messages for user:', userId);
-      const messages = await storage.getUserTicketMessages(userId);
+      // Get ALL messages for user's tickets including admin responses
+      const messages = await db.select({
+        id: ticketMessages.id,
+        message: ticketMessages.message,
+        createdAt: ticketMessages.createdAt,
+        ticketNumber: supportTickets.ticketNumber,
+        senderType: ticketMessages.senderType,
+        ticketId: ticketMessages.ticketId
+      })
+      .from(ticketMessages)
+      .innerJoin(supportTickets, eq(ticketMessages.ticketId, supportTickets.id))
+      .where(inArray(ticketMessages.ticketId, ticketIds))
+      .orderBy(desc(ticketMessages.createdAt));
+      
       console.log('Found messages:', messages);
       res.json(messages);
     } catch (error) {
